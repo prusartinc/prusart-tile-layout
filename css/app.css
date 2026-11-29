@@ -4184,3 +4184,217 @@ html[data-theme="dark"] .plk.on {
 #home .hhead:has(> .hsteps) .hsteps i {
   flex: 1;
 }
+
+/* ---------- layout options side by side ---------- */
+.vgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (min-width: 900px) {
+  .vgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.vcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card, #fff);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vcard.now {
+  border: 2px solid #161512;
+}
+.vcard .vth {
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.vcard .vth svg {
+  width: 100%;
+  height: 100%;
+}
+.vcard > b {
+  font-size: 14px;
+  font-weight: 800;
+}
+.vcard span {
+  font-size: 12px;
+  color: var(--mut);
+}
+.vcard span b {
+  color: var(--ink);
+}
+.vcard span.bad b {
+  color: #b3261e;
+}
+.vcard .vtag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #161512;
+  color: #f2efe8;
+}
+.vcard .vth svg text {
+  display: none;
+}
+
+/* ---------- client sign-off ---------- */
+.sgst {
+  margin: 4px 0 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.sgst.ok {
+  background: #e6f2e9;
+  color: #1f6b3a;
+}
+.sgst.ch {
+  background: #fbe9e5;
+  color: #9a2c1c;
+}
+.sgmeta {
+  margin: 0 0 4px;
+}
+.sglist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.sgrow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card, #fff);
+}
+.sgrow .sgth {
+  flex: none;
+  width: 74px;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sgrow .sgth svg {
+  width: 100%;
+  height: 100%;
+}
+.sgrow .sgth svg text {
+  display: none;
+}
+.sgrow b {
+  display: block;
+  font-size: 15px;
+}
+.sgrow small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.sgpad {
+  display: block;
+  width: 100%;
+  height: 170px;
+  border: 1.5px dashed #a8a390;
+  border-radius: 16px;
+  background: #fff;
+  touch-action: none;
+}
+.sgerr {
+  color: #b3261e;
+  min-height: 1em;
+}
+.sghist > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sghist img {
+  width: 110px;
+  height: auto;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.sghist b {
+  display: block;
+}
+.sghist small {
+  color: var(--mut);
+}
+.lprow.warn {
+  border-color: #e3b1a6;
+  background: #fbe9e5;
+}
+#signbar {
+  margin-left: 12px;
+  margin-right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: #fbe9e5;
+  color: #9a2c1c;
+  font-size: 13px;
+  font-weight: 700;
+}
+#signbar .btn {
+  flex: none;
+}
+#tools .sgchip {
+  flex: none;
+  background: #fbe9e5;
+  color: #9a2c1c;
+  border-color: #e3b1a6;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 0 12px;
+}
+#tools .sgchip {
+  min-width: 42px;
+  padding: 0;
+  font-size: 18px;
+  position: relative;
+}
+#tools .sgchip::after {
+  content: "!";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #b3261e;
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
