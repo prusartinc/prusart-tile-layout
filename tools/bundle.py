@@ -4,7 +4,12 @@ Used for the Claude artifact version. Usage: python3 tools/bundle.py out.html"""
 import re, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 html = (root / "index.html").read_text()
-html = html.replace('<link rel="stylesheet" href="css/app.css">', "<style>\n" + (root / "css/app.css").read_text() + "</style>")
+import base64
+css = (root / "css/app.css").read_text()
+# the bundled font goes inline too (the single file has no folder next to it)
+css = css.replace('url("../fonts/manrope.woff")', 'url("data:font/woff;base64,' + base64.b64encode((root / "fonts/manrope.woff").read_bytes()).decode() + '")')
+html = html.replace('<link rel="stylesheet" href="css/app.css">', "<style>\n" + css + "</style>")
+html = re.sub(r'<link rel="preload" href="fonts/[^>]*>\n?', "", html)
 html = re.sub(r'<script src="(js/[^"]+)"></script>', lambda m: "<script>\n" + (root / m.group(1)).read_text() + "</script>", html)
 html = re.sub(r'<link rel="manifest"[^>]*>\n?', "", html)
 html = re.sub(r"<script>if\('serviceWorker'.*?</script>\n?", "", html, flags=re.S)

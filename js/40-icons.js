@@ -37,6 +37,22 @@ const ICO_P = {
     "M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M8.5 7.5L20 18 M8.5 16.5L20 6",
   warn: "M12 3L2 20h20z M12 10v4 M12 17h.01",
   pencil: "M4 20h4L19 9l-4-4L4 16z M14 6l4 4",
+  dollar:
+    "M12 3v18 M16.5 7.5c-.8-1.2-2.4-2-4.5-2-2.5 0-4.2 1.3-4.2 3.1 0 4.4 8.7 2.3 8.7 6.6 0 1.9-1.9 3.3-4.5 3.3-2.3 0-4-.9-4.8-2.4",
+  cube: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5",
+  sign: "M3 17c3-1 4-6 6-6s1 5 3 5 3-3 5-3 2 2 4 2 M3 21h18",
+  clip: "M8 4h8v3H8z M6 5H5v16h14V5h-1 M8 11h8 M8 15h5",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+  cols: "M4 5h7v14H4z M13 5h7v14h-7z",
+  tape: "M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",
+  check: "M4 12l5 5L20 6",
+  rect: "M4 7h16v10H4z",
+  rot: "M20 12a8 8 0 1 1-2.3-5.6 M20 4v4.5h-4.5",
+  undo: "M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3",
+  calc: "M6 3h12v18H6z M9 7h6 M9 11h.01 M12 11h.01 M15 11h.01 M9 15h.01 M12 15h.01 M15 15h.01",
+  journal:
+    "M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z M5 17a2 2 0 0 1 2-2h12 M9 7h6 M9 10h4",
+  plug: "M9 3v5 M15 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4",
 };
 const ICO_EMO = {
   "📐": "ruler",
@@ -67,6 +83,19 @@ const ICO_EMO = {
   "✂": "scissors",
   "⚠": "warn",
   "✏": "pencil",
+  "💲": "dollar",
+  "🧊": "cube",
+  "✍": "sign",
+  "📋": "clip",
+  "⭐": "star",
+  "◫": "cols",
+  "⟲": "rot",
+  "↻": "rot",
+  "📏": "tape",
+  "▭": "rect",
+  "🧮": "calc",
+  "📓": "journal",
+  "🔌": "plug",
 };
 function ico(name) {
   const d = ICO_P[name];
@@ -74,8 +103,8 @@ function ico(name) {
     ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
     : "";
 }
-const EMO_RE = /\p{Extended_Pictographic}️?/u,
-  EMO_RE_G = /(\p{Extended_Pictographic})️?/gu,
+const EMO_RE = /(?:\p{Extended_Pictographic}|[⛶◫▭⟲↻])️?/u,
+  EMO_RE_G = /(\p{Extended_Pictographic}|[⛶◫▭⟲↻])️?/gu,
   EMO_SKIP = new Set([
     "SCRIPT",
     "STYLE",

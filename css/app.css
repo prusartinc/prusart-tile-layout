@@ -1,4 +1,12 @@
 /* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
+/* Manrope (SIL Open Font License, fonts/Manrope-OFL.txt) — bundled so the app looks the same offline */
+@font-face {
+  font-family: "Manrope";
+  src: url("../fonts/manrope.woff") format("woff");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   --bg: #f4f3f0;
   --card: #ffffff;
@@ -4604,4 +4612,231 @@ html[data-theme="dark"] .plk.on {
 }
 .r3view.nodims #r3ov {
   display: none;
+}
+.tipin {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 2px 0 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 16px;
+  background: #f2e7c9;
+  color: #161512;
+  font-size: 13.5px;
+}
+.tipin b {
+  display: block;
+  font-size: 14px;
+}
+.tipin button {
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #161512;
+  color: #f2efe8;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* ---------- pan mud bed ---------- */
+.mudsvg {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  margin: 6px 0 10px;
+  border-radius: 14px;
+  background: #fbfaf7;
+}
+.mdtab {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 12px;
+  margin-bottom: 10px;
+}
+.mdrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.mdrow:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- site journal ---------- */
+.jradd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.jrsegs {
+  flex: 1;
+  display: flex;
+  background: var(--line2, #efe9df);
+  border-radius: 12px;
+  padding: 3px;
+}
+.jrseg {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 9px 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.jrseg.on {
+  background: var(--c);
+  color: #fff;
+}
+.jrph {
+  white-space: nowrap;
+}
+.jrnote {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 10px;
+}
+.jrnote textarea {
+  flex: 1;
+  min-width: 0;
+}
+.jrchips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.jrchip {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+.jrchip.on {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+.jrchip small {
+  opacity: 0.6;
+}
+.jrday {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 4px;
+}
+.jrdh {
+  font-weight: 800;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.jrn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  padding: 6px 10px;
+  background: var(--line2, #f4f0e8);
+  border-radius: 10px;
+  margin-bottom: 6px;
+  white-space: pre-wrap;
+}
+.jrn span {
+  flex: 1;
+}
+.jrx {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--mut, #888);
+  padding: 0 2px;
+}
+.jrgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.jrth {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: none;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mbox .jrth img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  border-radius: 0;
+}
+.jrth i {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.phjr {
+  margin-left: 8px;
+}
+
+/* ---------- wide sheets (iPad, computer) ---------- */
+@media (min-width: 900px) {
+  #mbody[data-w="l"] {
+    max-width: 900px;
+  }
+  #mbody[data-w="xl"] {
+    max-width: min(1180px, 94vw);
+  }
+  #mbody[data-w] {
+    max-height: 92vh;
+    padding: 22px 26px;
+  }
+  #mbody[data-w="xl"] .r3view {
+    height: 70vh;
+  }
+  #mbody[data-w="xl"] .vgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #mbody[data-w="xl"] .jrgrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #mbody[data-w="l"] .sgpad {
+    height: 260px;
+  }
+  #mbody[data-w="l"] .mudsvg {
+    max-height: 52vh;
+  }
+  #mbody[data-w="l"] .mdtab {
+    columns: 2;
+    column-gap: 28px;
+  }
+  #mbody[data-w="l"] .mdrow {
+    break-inside: avoid;
+  }
+  #mbody[data-w="l"] .estt td,
+  #mbody[data-w="l"] .estt th {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }

@@ -33,6 +33,8 @@ SETUPS={
  'r3d':"()=>{showHome(false);navGo('lay');S.tab=0;renderAll();act('r3Modal')}",
  'estimate':"()=>{showHome(false);navGo('lay');S.tab=0;renderAll();act('estModal')}",
  'sign':"()=>{showHome(false);navGo('lay');S.tab=0;renderAll();act('signModal')}",
+ 'mud':"()=>{showHome(false);navGo('lay');S.tab=P.surfaces.findIndex(s=>s.type==='pan');const s=P.surfaces[S.tab];s.psys='mudliner';renderAll();act('mudModal')}",
+ 'journal':"()=>{showHome(false);navGo('lay');S.tab=0;renderAll();act('jrModal')}",
  'gc':"()=>{showHome(false);navGo('lay');S.tab=0;renderAll();act('gcModal')}",
  'mydef':"()=>{showHome(true);act('myModal')}",
  'variants':"()=>{showHome(false);navGo('lay');S.tab=P.surfaces.findIndex(s=>s.type==='wall');renderAll();act('varModal')}",
