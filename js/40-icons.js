@@ -96,8 +96,13 @@ function emoNode(tn) {
       e.namespaceURI === "http://www.w3.org/2000/svg"
     )
       return;
-    if (e.classList && e.classList.contains("emo")) return;
+    if (
+      e.classList &&
+      (e.classList.contains("emo") || e.classList.contains("noemo"))
+    )
+      return;
   }
+  if (!p) return;
   const html = esc(s).replace(EMO_RE_G, (m, ch) => {
     const k = ICO_EMO[ch];
     return k ? ico(k) : `<span class="emo">${ch}</span>`;

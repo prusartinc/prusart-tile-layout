@@ -4556,3 +4556,52 @@ html[data-theme="dark"] .plk.on {
 .r3wall svg text {
   display: none;
 }
+.r3face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.r3face svg {
+  display: block;
+}
+.r3lab {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+#r3ov {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+#r3ov span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f4f86;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+#r3ov .th {
+  color: #161512;
+  background: #f2e7c9;
+}
+#r3ov .ni {
+  color: #7a3b13;
+}
+#r3ov .it {
+  background: #161512;
+  color: #f2efe8;
+}
+.r3view.nodims #r3ov {
+  display: none;
+}
