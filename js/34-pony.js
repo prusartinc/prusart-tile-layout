@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= pony wall (knee wall / half wall) =================
    A plan item standing on the floor against a wall. Two layouts:

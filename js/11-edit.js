@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= on-drawing editing ================= */
 function editDim(key) {

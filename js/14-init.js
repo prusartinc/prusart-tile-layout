@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= init ================= */
 STORE.ready.then(function init() {

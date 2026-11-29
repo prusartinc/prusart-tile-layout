@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= ergonomics =================
    1) Site bar: in "on site" mode a fixed bottom bar — previous / next surface, the cut list with

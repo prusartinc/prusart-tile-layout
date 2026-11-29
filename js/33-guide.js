@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= layout guide lines =================
    The line(s) you snap with chalk / a laser and keep while setting tile. They run through a real

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 :root {
   --bg: #f4f3f0;
   --card: #ffffff;
@@ -4397,4 +4398,161 @@ html[data-theme="dark"] .plk.on {
   font-size: 11px;
   line-height: 16px;
   text-align: center;
+}
+.hcopy {
+  margin: 18px 0 calc(var(--btab, 90px) + 10px);
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
+/* ---------- trace over a photo ---------- */
+.ulwrap {
+  width: 100%;
+  height: 54vh;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fbfaf7;
+}
+#ulsvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+#pinbar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: calc(env(safe-area-inset-top) + 70px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 18px;
+  background: #161512;
+  color: #f2efe8;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- estimate ---------- */
+.estt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.estt th {
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--mut);
+  font-weight: 600;
+  padding: 2px 4px;
+}
+.estt td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.estt td small {
+  display: block;
+  font-size: 11px;
+  color: var(--mut);
+}
+.estt td.n {
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.estt .esin {
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  text-align: right;
+  background: var(--bg);
+  color: var(--ink);
+}
+.estt .esname {
+  width: 100%;
+  text-align: left;
+}
+.esttot {
+  margin: 12px 0 6px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #161512;
+  color: #f2efe8;
+}
+.esttot > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 14px;
+}
+.esttot > div.big {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(242, 239, 232, 0.25);
+  font-size: 20px;
+  font-weight: 800;
+}
+.vcbig {
+  min-height: 64px;
+  font-size: 20px;
+  width: 100%;
+}
+.vclive {
+  min-height: 1.4em;
+  font-weight: 700;
+  text-align: center;
+}
+.vcl {
+  padding: 4px 0;
+  font-size: 14px;
+}
+
+/* ---------- 3D view ---------- */
+.r3view {
+  position: relative;
+  height: 60vh;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 35%, #fbfaf7, #e4dfd4);
+  perspective: 1100px;
+  touch-action: none;
+  cursor: grab;
+}
+.r3scene {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.r3floor,
+.r3wall {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.r3floor svg,
+.r3wall svg {
+  display: block;
+}
+.r3wall {
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+  transition: opacity 0.2s;
+}
+.r3floor svg text,
+.r3wall svg text {
+  display: none;
 }

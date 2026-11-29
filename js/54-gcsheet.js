@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= one-page sheet for the GC =================
    Share → "Sheet for the GC": who hangs drywall + a note, then a PDF page:
@@ -369,11 +370,65 @@ async function gcPdf() {
       size: 15,
       color: "#5f5a48",
     });
+    // pinned photos (and photos with a note): two per row with where / note
+    try {
+      if (typeof photosLoad === "function") {
+        const ph = (await photosLoad()).filter(
+          (p) => p.pin || (p.note || "").trim(),
+        );
+        if (ph.length) {
+          np();
+          text(typeof pint === "function" ? pint("gcT") : "Photos", {
+            size: 26,
+            bold: true,
+            after: 12,
+          });
+          const cw = (PW - 2 * M - 30) / 2;
+          for (let i = 0; i < ph.length; i++) {
+            const p = ph[i],
+              im = await new Promise((r) => {
+                const q = new Image();
+                q.onload = () => r(q);
+                q.onerror = () => r(null);
+                q.src = p.img;
+              });
+            if (!im) continue;
+            const ih = Math.min(420, (im.height / im.width) * cw),
+              iw = (im.width / im.height) * ih,
+              colX = M + (i % 2) * (cw + 30);
+            if (i % 2 === 0 && y + ih + 90 > PH - M - 30) np();
+            const y0 = y;
+            x.drawImage(im, colX, y0, iw, ih);
+            x.font = FNT(16, 1);
+            x.fillStyle = "#161512";
+            const cap = [
+              `${i + 1}. ${typeof pinWhere === "function" ? pinWhere(p) : ""}`,
+              (p.note || "").trim(),
+            ].filter((z) => z && z !== `${i + 1}. `);
+            cap.forEach((c2, j) => {
+              x.font = FNT(16, j === 0);
+              wrap(c2, cw, 16, j === 0)
+                .slice(0, 2)
+                .forEach((ln, k2) =>
+                  x.fillText(ln, colX, y0 + ih + 22 + (j * 2 + k2) * 20),
+                );
+            });
+            if (i % 2 === 1 || i === ph.length - 1) y = y0 + ih + 110;
+          }
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
     pages.forEach((p, i) => {
       const cx = p.getContext("2d");
       cx.font = FNT(14);
       cx.fillStyle = "#888";
-      cx.fillText(`PrusArt Inc. · ${P.name || ""}`, M, PH - 30);
+      cx.fillText(
+        `© ${new Date().getFullYear()} PrusArt Inc. · ${P.name || ""}`,
+        M,
+        PH - 30,
+      );
       cx.textAlign = "right";
       cx.fillText(`${i + 1} / ${pages.length}`, PW - M, PH - 30);
       cx.textAlign = "left";

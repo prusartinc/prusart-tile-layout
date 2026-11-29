@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= framing layer =================
    On a wall's elevation (plan page), "🪵 Framing" draws the studs, plates, the framing around

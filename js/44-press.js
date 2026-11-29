@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= long press: a quick menu =================
    Hold a finger still on a plan item, a tile or a cut-out in the layout for

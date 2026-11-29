@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= PDF ================= */
 function exportMenu() {
@@ -175,7 +176,7 @@ function Rep() {
         const cx = p.getContext("2d");
         cx.font = font(16);
         cx.fillStyle = "#888";
-        cx.fillText(`PrusArt Inc. · ${title}`, M, H - 36);
+        cx.fillText(`© ${new Date().getFullYear()} PrusArt Inc. · ${title}`, M, H - 36);
         cx.textAlign = "right";
         cx.fillText(`${i + 1} / ${pages.length}`, W - M, H - 36);
         cx.textAlign = "left";

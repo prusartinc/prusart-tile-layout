@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= tile-area close-up on the plan =================
    On a wall view the tile area is small and its labels crowd. Tap it and the

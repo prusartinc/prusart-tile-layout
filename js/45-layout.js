@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= layout screen, phones: less on screen =================
    Header: project name, undo / redo, one "Share" button (client view, PDF,

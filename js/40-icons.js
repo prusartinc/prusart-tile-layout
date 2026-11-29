@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= line icons =================
    The UI text still carries emoji in many places (menus, headings, buttons).

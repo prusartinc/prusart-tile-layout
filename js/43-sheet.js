@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= bottom sheets with a grip =================
    Phones: the layout settings and the plan sheet sit in a sheet you pull by

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= niche ================= */
 /* A niche is an opening of type "niche" with extra settings in o.nk:

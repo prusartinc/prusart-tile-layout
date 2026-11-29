@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= shower bench =================
    A plan item against a wall: straight (length × depth) or a corner (triangle in the corner).

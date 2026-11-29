@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= one way to start a new project =================
    Home has a single "New project" button. Step 1: name, client, address.

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= tile card =================
    Tap a tile: its real shape on the full tile, the length of every side, the cut lines in red

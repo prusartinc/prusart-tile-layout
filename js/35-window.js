@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= window returns =================
    A window on the plan can have its returns tiled: left / right jambs, head and sill, each

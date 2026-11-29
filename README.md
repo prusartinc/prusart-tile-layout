@@ -53,3 +53,8 @@ they load in this order:
 `python3 tests/fuzz.py` (needs Playwright + Chromium) runs ~900 combinations — every surface type and shape × every
 pattern, niches in every configuration, heating, tiny/degenerate sizes, huge mosaic areas — and reports any exception
 or non-finite number. Run it before each release.
+
+
+## License
+
+© 2026 PrusArt Inc. All rights reserved. Proprietary — not open source. See [LICENSE](LICENSE).

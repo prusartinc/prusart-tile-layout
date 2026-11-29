@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= inch keypad + voice + typo check =================
    On phones a length field opens our own keypad: digits, feet mark, the common fractions

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= project photos =================
    Site photos kept with the project on this device (IndexedDB, key "photos:<project id>").

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= backups ================= */
 /* Once a day (on open / save) a snapshot of all projects + tile library goes to a separate storage key.

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= one-time tips =================
    A short hint the first time a screen shows something non-obvious. Tapping "Got it" hides

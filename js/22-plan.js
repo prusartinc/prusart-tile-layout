@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= room plan (top view + wall elevations) =================
    P.plan = { room: {shape:"walk", segs, a0}, walls: [{th, tile, tileH}], H, items: [...] }

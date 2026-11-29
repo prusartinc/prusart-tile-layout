@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= what the walls were measured to =================
    On site the room is measured to whatever is there: bare studs, drywall or

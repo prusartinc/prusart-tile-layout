@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= room plan: draw the outline, lock sizes, add / remove corners =================
    - A new plan starts from a sketch: tap the corners (or run a finger along

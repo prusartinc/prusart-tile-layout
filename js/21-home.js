@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= home (dashboard) + new project interview ================= */
 /* #home is a full-screen page over the app: project cards, search, tools; and the step-by-step

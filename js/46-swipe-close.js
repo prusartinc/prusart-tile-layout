@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= bottom sheets close with a swipe down =================
    Phones: pull the sheet (#modal) down by its grip, its title, or anywhere

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= client sign-off on the layout =================
    Share → "Approve with the client": a plain summary of every surface

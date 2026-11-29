@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= navigation =================
    Bottom tab bar (Projects · Plan · Layout · Materials · PDF), grouped surface tabs,

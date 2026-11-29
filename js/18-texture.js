@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= tile photo texture ================= */
 /* A photo of one tile, cropped to the tile's proportions and shrunk, stored as a JPEG data URL in tile.tex

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= tub / acrylic pan rim and bowed walls on the plan =================
    Tub item on the plan: tub or acrylic pan, rim corner radius, how much the

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= what is on each wall now =================
    On site a wall is bare framing, drywall, or still has old tile. Each wall

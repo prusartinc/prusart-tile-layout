@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= storage =================
    Projects, photos and backups live in IndexedDB (hundreds of MB allowed) instead of localStorage (~5 MB).

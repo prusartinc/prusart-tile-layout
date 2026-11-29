@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= motion =================
    Small, quick animations for the brand theme: screens ease in, sheets slide

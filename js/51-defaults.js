@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= my defaults for new projects =================
    DB.my holds the crew's usual choices: wall / floor tile, grout, what goes

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= layout variants side by side =================
    For the surface that is open: the layout as it is now, the automatic

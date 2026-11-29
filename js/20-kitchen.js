@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= kitchen backsplash ================= */
 /* A backsplash is a wall with s.bs = { on, gap, bottomFull, center, cmode, segs: [...] }.

@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= UI render ================= */
 // input scopes: s surface, p project, d device DB, w surface wizard, n/h new-project drafts, x app state, m mosaic draft

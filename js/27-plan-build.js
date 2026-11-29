@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= room plan: plan -> surfaces, code checks, templates, client PDF ================= */
 /* ---------- plan -> surfaces ---------- */
@@ -704,7 +705,7 @@ async function planPdf() {
         x.drawImage(LOGOIMG, M + 30, ty + 15, 140, 140);
       x.fillStyle = "#111";
       x.font = "700 26px -apple-system,Segoe UI,Roboto,Arial,sans-serif";
-      x.fillText("PrusArt Inc", M + 220, ty + 40);
+      x.fillText(`© ${new Date().getFullYear()} PrusArt Inc`, M + 220, ty + 40);
       x.font = "20px -apple-system,Segoe UI,Roboto,Arial,sans-serif";
       [P.name, P.client, P.addr, date]
         .filter(Boolean)

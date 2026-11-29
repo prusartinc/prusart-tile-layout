@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= tile library ================= */
 /* Saved tiles live in DB.tiles (shared by all projects on this device). */

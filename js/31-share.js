@@ -1,3 +1,4 @@
+/* © 2026 PrusArt Inc. All rights reserved. Proprietary software — see LICENSE. */
 "use strict";
 /* ================= client link =================
    The whole project rides in the link itself (compressed, after #v=), so no server is needed.
