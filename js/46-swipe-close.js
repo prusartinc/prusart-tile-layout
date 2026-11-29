@@ -16,7 +16,7 @@
     b.style.transform = b.style.transition = "";
     back().style.background = back().style.transition = "";
   };
-  document.addEventListener(
+  back().addEventListener(
     "touchstart",
     (e) => {
       const b = box();
@@ -37,7 +37,7 @@
     },
     { passive: true },
   );
-  document.addEventListener(
+  back().addEventListener(
     "touchmove",
     (e) => {
       if (!d || e.touches.length !== 1) return;
@@ -96,8 +96,8 @@
       setTimeout(() => reset(b), 280);
     }
   };
-  document.addEventListener("touchend", end, { passive: true });
-  document.addEventListener("touchcancel", end, { passive: true });
+  back().addEventListener("touchend", end, { passive: true });
+  back().addEventListener("touchcancel", end, { passive: true });
   // a new sheet always opens clean
   const m0 = modal;
   modal = function () {

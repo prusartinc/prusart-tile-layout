@@ -174,9 +174,17 @@ function surfGroup(s) {
 
 /* ---------- settings drawer (phones): hide the panel so the drawing gets the screen ---------- */
 // phone-sized screen; innerWidth alone can read wide for a moment while the page re-renders
+// cached: reading innerWidth in the middle of a render forces the browser to lay the page
+// out again (slow, and the source of the "reads wide for a moment" glitch); it only changes
+// when the window is resized or the phone is turned
+let NARROW = null;
 function narrowW() {
-  return Math.min(innerWidth, (screen && screen.width) || innerWidth) < 900;
+  if (NARROW == null)
+    NARROW = Math.min(innerWidth, (screen && screen.width) || innerWidth) < 900;
+  return NARROW;
 }
+addEventListener("resize", () => (NARROW = null));
+addEventListener("orientationchange", () => (NARROW = null));
 // folded unless the user opened them (S.pcol === false)
 function pcolOn() {
   return S.pcol !== false && narrowW() && !S.client && S.tab !== "tot";

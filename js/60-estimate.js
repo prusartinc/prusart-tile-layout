@@ -312,7 +312,14 @@ document.addEventListener("input", (e) => {
   if (!d || !P || $("#modal").hidden || !$("#esttot")) return;
   const E = estState(),
     v = e.target.value.trim(),
-    num = v === "" ? null : parseFloat(v.replace(",", "."));
+    raw = v === "" ? null : parseFloat(v.replace(",", ".")),
+    // quantities and prices from the project can't go below zero; extra lines may (a discount)
+    num =
+      raw == null || !isFinite(raw)
+        ? null
+        : d.xp != null || d.xq != null
+          ? raw
+          : Math.max(0, raw);
   if (d.eq) E.q[d.eq] = num;
   else if (d.ep) E.p[d.ep] = num;
   else if (d.mq) E.mq[d.mq] = num;

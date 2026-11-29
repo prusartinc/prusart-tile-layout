@@ -73,6 +73,15 @@ function myGet() {
   m.wt = Object.assign({}, d.wt, m.wt || {});
   m.ft = Object.assign({}, d.ft, m.ft || {});
   for (const k in d) if (m[k] == null) m[k] = d[k];
+  // a mistyped value never reaches a new project: sizes must be > 0, waste 0–50 %
+  ["wt", "ft"].forEach((t2) =>
+    ["w", "h"].forEach((x) => {
+      if (!(+m[t2][x] > 0)) m[t2][x] = d[t2][x];
+    }),
+  );
+  if (!(+m.g >= 0) || +m.g > 1) m.g = d.g;
+  if (!(+m.tzh > 0)) m.tzh = d.tzh;
+  if (!(+m.waste >= 0) || +m.waste > 50) m.waste = d.waste;
   return m.on === false ? null : m;
 }
 const myOn = () => !!(P && P.myOn && myGet());
