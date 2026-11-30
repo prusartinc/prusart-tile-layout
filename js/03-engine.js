@@ -735,6 +735,11 @@ function geom(s) {
     holes.push({ poly, type: o.type, o });
     if (o.type === "niche") niches.push(o);
   }
+  // a point drain's grate (68-panitems)
+  if (s.type === "pan" && typeof drainHole === "function") {
+    const dh = drainHole(s);
+    if (dh) holes.push(dh);
+  }
   if (s.type === "pan" && s.drain.type === "linear") {
     const d = s.drain;
     holes.push({
