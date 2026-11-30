@@ -259,6 +259,7 @@ function ponyPanCuts() {
     const r = pb.apply(this, arguments);
     try {
       ponyPanCuts();
+      P.ppv = 1;
       // the plan resets a linear drain to 2 3/4″; keep the chosen drain's width
       P.surfaces
         .filter(
@@ -407,5 +408,26 @@ function grHTML(s) {
       console.error(e);
     }
     return rows;
+  };
+}
+/* projects made before this version: cut the pony walls out of their pans once */
+{
+  const ra = renderAll;
+  renderAll = function () {
+    try {
+      if (
+        P &&
+        P.plan &&
+        P.ppv !== 1 &&
+        P.surfaces.some((s) => s.type === "pan" && s.fromPlan)
+      ) {
+        ponyPanCuts();
+        P.ppv = 1;
+        saveSoon();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return ra.apply(this, arguments);
   };
 }
