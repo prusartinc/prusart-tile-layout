@@ -557,7 +557,7 @@ function surfBody(s, R, o) {
       h += `<circle cx="${op.x}" cy="${-op.y}" r="${r}" fill="#fff" stroke="#5a4129" stroke-width="${px(1.3)}"/><path d="M${op.x - r * 0.6} ${-op.y}H${op.x + r * 0.6}M${op.x} ${-op.y - r * 0.6}V${-op.y + r * 0.6}" stroke="#5a4129" stroke-width="${px(0.8)}"/>`;
       h += lbl(
         { x0: op.x - r, x1: op.x + r, y0: op.y - r, y1: op.y + r },
-        `${t(op.type)} ⌀${fmtIn(op.dia)}`,
+        `${opName(op)} ⌀${fmtIn(op.dia)}`,
         Math.max(op.dia * 6, +px(140)),
       );
       continue;

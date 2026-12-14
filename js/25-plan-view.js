@@ -893,13 +893,14 @@ function planItemTop(it, pts, k, sel) {
       h += plText(
         q[0],
         q[1],
-        it.k === "outlet"
-          ? "⏚"
-          : it.k === "switch"
-            ? "S"
-            : it.k === "valve"
-              ? "V"
-              : "H",
+        (typeof mepLab === "function" && mepLab(it)) ||
+          (it.k === "outlet"
+            ? "⏚"
+            : it.k === "switch"
+              ? "S"
+              : it.k === "valve"
+                ? "V"
+                : "H"),
         5 * k,
         { fill: stc, bg: "none" },
       );
@@ -1242,7 +1243,9 @@ function planElevSVG(i, W0, H0) {
         break;
       default: {
         const zc = z0;
-        if (it.k === "outlet" || it.k === "switch") {
+        if (typeof mepElev === "function" && MEP_K.has(it.k))
+          g += mepElev(it, xc, zc, Y, R, stc, sw, k);
+        else if (it.k === "outlet" || it.k === "switch") {
           g += R(
             xc - 1.4,
             zc - 2.25,

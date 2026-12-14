@@ -338,6 +338,18 @@ function planWallOps(i, pts, ox, oy, s) {
             h: 2,
           });
           break;
+        case "sup":
+        case "drn":
+        case "gas":
+        case "cap":
+        case "box":
+        case "acc": {
+          // pipes, boxes and panels on the wall (70-mep)
+          const o =
+            typeof mepOpen === "function" ? mepOpen(it, xc, z, x0) : null;
+          if (o) push(o);
+          break;
+        }
         case "vanity":
         case "cab":
         case "tub":
