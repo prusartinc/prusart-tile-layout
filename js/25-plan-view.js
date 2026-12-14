@@ -1273,6 +1273,8 @@ function planElevSVG(i, W0, H0) {
         { fill: "#6b665c", fw: 600 },
       );
     h += `<g data-pi="${it.id}" style="cursor:move">${g}</g>`;
+    // pipes / boxes / panels have their own numbered table (70-mep)
+    if (typeof MEP_K !== "undefined" && MEP_K.has(it.k)) return;
     if (K.pt) xs.push(xc);
     else xs.push(x0, x0 + w);
     if (it.k !== "shower") {

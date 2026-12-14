@@ -656,7 +656,15 @@ async function planPdf() {
       x.fillStyle = "#fff";
       x.fillRect(0, 0, PW, PH);
       const aw = PW - 2 * M,
-        ah = PH - 2 * M - TB - (sh.kind === "top" ? 230 : 0);
+        ah =
+          PH -
+          2 * M -
+          TB -
+          (sh.kind === "top"
+            ? 230
+            : typeof mepTableH === "function"
+              ? mepTableH(sh.i)
+              : 0);
       // pick the largest standard scale that fits
       let bbw, bbh;
       if (sh.kind === "top") {
@@ -679,6 +687,9 @@ async function planPdf() {
       PLPRINT = null;
       if (img) x.drawImage(img, M, M, aw, ah);
       let y = M + ah + 10;
+      // pipes and boxes on this wall: numbered table under the drawing (70-mep)
+      if (sh.kind !== "top" && typeof mepTablePDF === "function")
+        y = mepTablePDF(x, sh.i, M, y, PW - 2 * M);
       // materials on the plan sheet
       if (sh.kind === "top") {
         x.fillStyle = "#111";

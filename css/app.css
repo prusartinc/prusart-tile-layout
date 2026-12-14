@@ -4876,3 +4876,33 @@ html[data-theme="dark"] .plk.on {
   color: #4c5a1e;
   font-weight: 700;
 }
+
+/* ---------- pipes and boxes table (plan wall view) ---------- */
+.meptab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.meptab th {
+  text-align: left;
+  font-weight: 700;
+  color: var(--mut, #777);
+  padding: 4px 6px;
+  vertical-align: bottom;
+}
+.meptab th small,
+.meptab td small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--mut, #888);
+}
+.meptab td {
+  border-top: 1px solid var(--line);
+  padding: 6px;
+  vertical-align: top;
+}
+.meptab tr[data-act] {
+  cursor: pointer;
+}

@@ -36,6 +36,17 @@ const MPT = {
     hole: "Отверстие в плитке",
     center: "центр на высоте",
     grp: "Трубы и электрика",
+    zref: "Высота считается от",
+    z_tile: "плитки на полу",
+    z_sub: "чернового пола",
+    tT: "Трубы и коробки на стене {n}",
+    cNo: "№",
+    cWhat: "Что",
+    cX: "От левого края",
+    cXr: "от правого",
+    cZ: "Высота центра",
+    cZb: "низ на",
+    xRef: "по {m}",
   },
   en: {
     k_sup: "Water supply",
@@ -62,6 +73,17 @@ const MPT = {
     hole: "Hole in the tile",
     center: "center at",
     grp: "Pipes and electrical",
+    zref: "Heights measured from",
+    z_tile: "floor tile",
+    z_sub: "subfloor",
+    tT: "Pipes and boxes on wall {n}",
+    cNo: "#",
+    cWhat: "What",
+    cX: "From the left end",
+    cXr: "from the right",
+    cZ: "Center height",
+    cZb: "bottom at",
+    xRef: "to {m}",
   },
 };
 const mpt = (k) => (MPT[lang === "ru" ? "ru" : "en"] || MPT.en)[k] || k;
@@ -134,6 +156,19 @@ function mepNorm(it) {
     it.w = it.h = T[it.sz];
   }
 }
+/* heights typed from the floor tile: the drawing and the cuts are from the subfloor */
+function mepOff() {
+  const pl = P.plan;
+  if (!pl || pl.mepZ === "sub") return 0;
+  try {
+    const f =
+      P.surfaces.find((x) => x.type === "floor" && x.fromPlan === "floor") ||
+      P.surfaces.find((x) => x.type === "floor");
+    return f ? +stackOf(f).total || 0 : 0;
+  } catch (e) {
+    return 0;
+  }
+}
 const mepHole = (it) =>
   (MEP_OD[it.k] ? MEP_OD[it.k][it.sz] : 0) + Math.max(0, +it.cl || 0);
 
@@ -157,7 +192,7 @@ function mepName(it) {
 /* the cut in the wall's tile (z: center for pipes and boxes, bottom for a panel) */
 function mepOpen(it, xc, z, x0) {
   mepNorm(it);
-  const o = mepOpen0(it, xc, z, x0);
+  const o = mepOpen0(it, xc, z + mepOff(), x0);
   if (o) o.nm = mepName(it);
   return o;
 }
@@ -202,11 +237,48 @@ function mepLab(it) {
   if (it.k === "sup") return it.hc === "h" ? "H" : it.hc === "c" ? "C" : "W";
   return { drn: "D", gas: "G", cap: "V", box: "E", acc: "A" }[it.k];
 }
-/* drawn to size on the wall view */
+/* items of one wall, numbered left to right as the wall is seen */
+function mepList(i) {
+  const pl = P.plan;
+  if (!pl) return [];
+  let W;
+  try {
+    W = planWall(i, planPts());
+  } catch (e) {
+    return [];
+  }
+  return pl.items
+    .filter((it) => MEP_K.has(it.k) && +it.wall === i)
+    .map((it) => (mepNorm(it), { it, x: W.ex(+it.c), L: W.L }))
+    .sort((a, b) => a.x - b.x || +b.it.z - +a.it.z)
+    .map((q, n) => Object.assign(q, { n: n + 1 }));
+}
+const mepNo = (it) => {
+  const q = mepList(+it.wall).find((v) => v.it === it);
+  return q ? q.n : "";
+};
+/* drawn to size on the wall view, with its number (the table has the sizes) */
 function mepElev(it, xc, zc, Y, R, stc, sw, k) {
   mepNorm(it);
-  const lab = (x, z, s) =>
-    plText(x, Y(z), s, Math.max(3, 4 * k), { fill: stc, fw: 600, bg: "none" });
+  zc += mepOff();
+  const no = mepNo(it),
+    badge = (x, z, r0) => {
+      // number in a circle up-right of the item, with a short leader
+      // odd numbers up-right, even down-right: neighbours a few inches apart don't collide
+      const r = Math.max(2.6, 5 * k),
+        up = no % 2 === 1,
+        bx = x + r0 + r * 1.3,
+        bz = up ? z + r0 + r * 1.3 : z - r0 - r * 1.3;
+      return (
+        `<path d="M${x} ${Y(z)}L${bx} ${Y(bz)}" stroke="${stc}" stroke-width="${0.5 * k}"/>` +
+        `<circle cx="${bx}" cy="${Y(bz)}" r="${r}" fill="#fff" stroke="${stc}" stroke-width="${0.8 * k}"/>` +
+        plText(bx, Y(bz), String(no), r * 1.25, {
+          fill: stc,
+          fw: 800,
+          bg: "none",
+        })
+      );
+    };
   if (it.k === "acc") {
     const x0 = xc - it.w / 2;
     return (
@@ -216,7 +288,7 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
         +it.w,
         +it.h,
         `fill="#f3efe6" stroke="${stc}" stroke-width="${sw}" stroke-dasharray="${2 * k} ${1.5 * k}"`,
-      ) + lab(xc, zc + it.h / 2, "A")
+      ) + badge(xc + it.w / 2, zc + it.h, 0)
     );
   }
   if (it.k === "box") {
@@ -230,7 +302,7 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
           b[1],
           `fill="#e6e8ea" stroke="${stc}" stroke-width="${sw}"`,
         );
-    return shape + (it.lab ? lab(xc, zc - b[1] / 2 - 2, it.lab) : "");
+    return shape + badge(xc, zc, Math.max(b[0], b[1]) / 2);
   }
   const od = MEP_OD[it.k][it.sz],
     col =
@@ -242,16 +314,108 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
             : "#888"
         : it.k === "gas"
           ? "#c9a227"
-          : "#f7f7f5";
+          : "#9a968c",
+    rr = Math.max(od / 2, 1.6 * k, 0.9); // never smaller than a readable dot
   return (
     `<circle cx="${xc}" cy="${Y(zc)}" r="${mepHole(it) / 2}" fill="none" stroke="${stc}" stroke-width="${0.5 * k}" stroke-dasharray="${1 * k} ${1 * k}"/>` +
-    `<circle cx="${xc}" cy="${Y(zc)}" r="${od / 2}" fill="${col}" stroke="${stc}" stroke-width="${sw}"/>` +
-    lab(
-      xc,
-      zc + od / 2 + 2,
-      `${mepLab(it)} ${MEP_SZL[it.sz]}${it.lab ? " · " + it.lab : ""}`,
-    )
+    `<circle cx="${xc}" cy="${Y(zc)}" r="${rr}" fill="${col}" stroke="${stc}" stroke-width="${sw}"/>` +
+    badge(xc, zc, Math.max(rr, mepHole(it) / 2))
   );
+}
+/* one row of the table */
+function mepRow(q, i) {
+  const it = q.it,
+    acc = it.k === "acc",
+    x = acc ? q.x - it.w / 2 : q.x,
+    xr = acc ? q.L - q.x - it.w / 2 : q.L - q.x;
+  return {
+    n: q.n,
+    what: mepName(it),
+    x: fmt(Math.max(0, x)),
+    xr: fmt(Math.max(0, xr)),
+    z: (acc ? mpt("cZb") + " " : "") + fmt(+it.z || 0),
+  };
+}
+function mepRefs(i) {
+  const pl = P.plan,
+    m = typeof measOf === "function" ? measOf(i, pl) : "fin",
+    ml = typeof mt === "function" ? mt("m_" + m) : m;
+  return {
+    x: mpt("xRef").replace("{m}", ml),
+    z: mpt(pl.mepZ === "sub" ? "z_sub" : "z_tile"),
+  };
+}
+/* table in the plan sheet under a wall view */
+function mepTableHTML(i) {
+  const L = mepList(i);
+  if (!L.length) return "";
+  const r = mepRefs(i);
+  return `<p class="hsec">${mpt("tT").replace("{n}", i + 1)}</p><table class="meptab"><tr><th>${mpt("cNo")}</th><th>${mpt("cWhat")}</th><th>${mpt("cX")}<small>${esc(r.x)}</small></th><th>${mpt("cZ")}<small>${esc(mpt("zref").toLowerCase())} ${esc(r.z)}</small></th></tr>${L.map(
+    (q) => {
+      const w = mepRow(q, i);
+      return `<tr data-act="mepSel:${q.it.id}"><td><b>${w.n}</b></td><td>${esc(w.what)}</td><td>${w.x}<small>${mpt("cXr")} ${w.xr}</small></td><td>${w.z}</td></tr>`;
+    },
+  ).join(
+    "",
+  )}</table><div class="grid2">${SEL(mpt("zref"), "plan.mepZ", ["tile", "sub"], 1, "p", "", (o) => mpt("z_" + o))}</div>`;
+}
+/* the same table on the wall's PDF sheet */
+const MEP_ROWH = 30;
+function mepTableH(i) {
+  const n = mepList(i).length;
+  return n ? 70 + n * MEP_ROWH : 0;
+}
+function mepTablePDF(x, i, M, y, w) {
+  const L = mepList(i);
+  if (!L.length) return y;
+  const r = mepRefs(i),
+    FT = (sz, b) =>
+      `${b ? "700 " : ""}${sz}px -apple-system,Segoe UI,Roboto,Arial,sans-serif`,
+    cols = [M, M + 60, M + w * 0.55, M + w * 0.79];
+  x.fillStyle = "#111";
+  x.font = FT(22, 1);
+  x.fillText(mpt("tT").replace("{n}", i + 1), M, y + 24);
+  y += 38;
+  x.font = FT(15, 1);
+  x.fillStyle = "#555";
+  [
+    mpt("cNo"),
+    mpt("cWhat"),
+    `${mpt("cX")} (${r.x})`,
+    `${mpt("cZ")} (${r.z})`,
+  ].forEach((h, j) => x.fillText(h, cols[j], y + 16));
+  y += 24;
+  x.strokeStyle = "#bbb";
+  x.lineWidth = 1;
+  L.forEach((q) => {
+    const v = mepRow(q, i);
+    x.beginPath();
+    x.moveTo(M, y);
+    x.lineTo(M + w, y);
+    x.stroke();
+    x.fillStyle = "#111";
+    x.font = FT(18, 1);
+    x.fillText(String(v.n), cols[0] + 8, y + 21);
+    x.font = FT(17);
+    let wt = v.what;
+    while (x.measureText(wt).width > cols[2] - cols[1] - 12 && wt.length > 4)
+      wt = wt.slice(0, -2);
+    x.fillText(wt === v.what ? wt : wt + "…", cols[1], y + 21);
+    x.font = FT(18, 1);
+    x.fillText(v.x, cols[2], y + 21);
+    x.font = FT(14);
+    x.fillStyle = "#666";
+    x.fillText(
+      `${mpt("cXr")} ${v.xr}`,
+      cols[2] + x.measureText(v.x).width + 60,
+      y + 21,
+    );
+    x.fillStyle = "#111";
+    x.font = FT(18, 1);
+    x.fillText(v.z, cols[3], y + 21);
+    y += MEP_ROWH;
+  });
+  return y + 6;
 }
 /* new items get their sizes; an existing plan keeps them in step */
 {
@@ -281,7 +445,15 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
         V = S.plan || {},
         idx = pl.items.findIndex((x) => x.id === V.sel),
         it = pl.items[idx];
-      if (typeof h !== "string" || !it || !MEP_K.has(it.k)) return h;
+      if (typeof h !== "string") return h;
+      if (!it) {
+        if (typeof V.v === "number" && (V.wsel == null || V.wsel === V.v)) {
+          const tb = mepTableHTML(V.v);
+          if (tb) h += tb;
+        }
+        return h;
+      }
+      if (!MEP_K.has(it.k)) return h;
       mepNorm(it);
       const p = `plan.items.${idx}.`,
         szs = MEP_OD[it.k] ? Object.keys(MEP_OD[it.k]) : [];
@@ -298,6 +470,9 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
           );
         f += F(mpt("cl"), p + "cl", "len", "p");
       }
+      f += SEL(mpt("zref"), "plan.mepZ", ["tile", "sub"], 1, "p", "", (o) =>
+        mpt("z_" + o),
+      );
       f += `<label class="f w2" style="grid-column:1/-1"><span>${mpt("lab")}</span><input data-k="${p}lab" data-sc="p" data-t="text" value="${esc(it.lab || "")}" autocomplete="off"></label>`;
       h = h.replace('</h4><div class="grid2">', '</h4><div class="grid2">' + f);
       if (MEP_OD[it.k])
@@ -309,6 +484,17 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
       console.error(e);
     }
     return h;
+  };
+}
+{
+  const a0 = act;
+  act = function (a, arg) {
+    if (a === "mepSel") {
+      S.plan.sel = arg;
+      S.plan.wsel = null;
+      return renderPlan();
+    }
+    return a0.apply(this, arguments);
   };
 }
 /* GC sheet: what is on each wall */
