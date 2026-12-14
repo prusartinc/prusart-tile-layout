@@ -31,7 +31,31 @@ const KP_LEN = (el) =>
   /^(len|slen)$/.test(el.dataset.t || "") &&
   !el.readOnly;
 const kpCoarse = () => matchMedia("(pointer: coarse)").matches;
-let KP = null;
+let KP = null,
+  KP_TAP = 0, // last tap on the keypad
+  KP_TOUCH = 0, // when the last key was handled
+  KP_LASTB = null;
+/* the field the keypad types into: if the screen was redrawn meanwhile, the same field again */
+function kpField() {
+  if (KP && KP.isConnected) return KP;
+  if (!KP) return null;
+  const k = KP.dataset.k,
+    sc = KP.dataset.sc;
+  const nx = k
+    ? [...document.querySelectorAll(`input[data-k="${CSS.escape(k)}"]`)].find(
+        (x) => x.offsetParent && (!sc || x.dataset.sc === sc),
+      )
+    : null;
+  if (!nx) return null;
+  nx.dataset.prev = KP.dataset.prev || nx.value;
+  nx.value = KP.value; // keep what was typed so far ("12 3/" is not a number yet)
+  nx.inputMode = "none";
+  KP = nx;
+  try {
+    nx.focus({ preventScroll: true });
+  } catch (e) {}
+  return nx;
+}
 
 function kpShow(inp) {
   KP = inp;
@@ -40,11 +64,23 @@ function kpShow(inp) {
     el = document.createElement("div");
     el.id = "kp";
     document.body.appendChild(el);
-    // keep focus in the field while tapping keys
+    // keep focus in the field while tapping keys. iPhone moves focus on touchstart,
+    // so that is stopped too (only inside the keypad — page scrolling is untouched)
+    el.addEventListener(
+      "touchstart",
+      (e) => {
+        KP_TAP = Date.now();
+        e.preventDefault();
+        const b = e.target.closest && e.target.closest("button");
+        if (b) kpPress(b);
+      },
+      { passive: false },
+    );
     el.addEventListener("pointerdown", (e) => {
+      KP_TAP = Date.now();
       e.preventDefault();
       const b = e.target.closest("button");
-      if (b) kpKey(b.dataset.k);
+      if (b) kpPress(b);
     });
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -77,6 +113,13 @@ function kpShow(inp) {
     60,
   );
 }
+/* one tap can arrive as both touchstart and pointerdown: handle it once */
+function kpPress(b) {
+  if (b === KP_LASTB && Date.now() - KP_TOUCH < 90) return; // same tap, second event
+  KP_LASTB = b;
+  KP_TOUCH = Date.now();
+  kpKey(b.dataset.k);
+}
 function kpHide() {
   KP = null;
   document.body.classList.remove("kpon");
@@ -84,15 +127,15 @@ function kpHide() {
   if (el) el.innerHTML = "";
 }
 function kpSet(v) {
-  if (!KP) return;
+  if (!kpField()) return kpHide();
   KP.value = v;
   const pv = $("#kpval");
   if (pv) pv.textContent = v;
   KP.dispatchEvent(new Event("input", { bubbles: true }));
 }
 function kpKey(k) {
-  const inp = KP;
-  if (!inp) return;
+  const inp = kpField();
+  if (!inp) return kpHide();
   let v = inp.value;
   if (k === "ok") {
     inp.dispatchEvent(new Event("change", { bubbles: true }));
@@ -143,12 +186,29 @@ document.addEventListener("focusin", (e) => {
   el.inputMode = "none";
   kpShow(el);
 });
+/* the keypad stays while its keys are tapped (iPhone may drop the focus for a moment,
+   or the field may be redrawn after a digit); it goes when another field is picked
+   or the user taps somewhere else */
 document.addEventListener("focusout", (e) => {
   if (e.target === KP)
     setTimeout(() => {
-      if (document.activeElement !== KP) kpHide();
-    }, 120);
+      if (!KP || Date.now() - KP_TAP < 700) return;
+      const a = document.activeElement;
+      if (a === KP || KP_LEN(a)) return;
+      if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return kpHide();
+      if (!KP.isConnected && !kpField()) kpHide();
+    }, 150);
 });
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (!KP) return;
+    const t = e.target;
+    if (t.closest && (t.closest("#kp") || t === KP || KP_LEN(t))) return;
+    kpHide();
+  },
+  true,
+);
 
 /* typo check: a length that jumps by 10x or more is almost always a missed or extra digit */
 document.addEventListener(
