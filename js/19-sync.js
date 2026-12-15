@@ -232,7 +232,12 @@ const ghHead = () => ({
   "Content-Type": "application/json",
 });
 async function ghJSON(path, opt = {}) {
-  const r = await fetch(GH + path, Object.assign({ headers: ghHead() }, opt));
+  // no-store: GitHub lets browsers keep replies for a minute; merging with an old copy
+  // would overwrite what another device has just uploaded
+  const r = await fetch(
+    GH + path,
+    Object.assign({ headers: ghHead(), cache: "no-store" }, opt),
+  );
   if (!r.ok) {
     const e = new Error("gh " + r.status);
     e.status = r.status;
@@ -328,6 +333,8 @@ async function syncNow(manual) {
         resetUndo();
       }
       if (!drag) renderAll();
+      // the project list on the home screen is drawn separately
+      if (S.home && !(S.nh && S.nh.step)) renderHome();
     }
     DB.deleted = m.deleted;
     if (changedRemote)
