@@ -85,6 +85,7 @@ svg.addEventListener(
       (e.target && e.target.closest && e.target.closest("[data-vx]")) ||
       (e.target && e.target.closest && e.target.closest("[data-drn]")) ||
       S.pickConn ||
+      S.glPick ||
       connAt(tc.clientX, tc.clientY) ||
       (S.mode === "tiles" && canEdit() && hitAt(tc.clientX, tc.clientY))
     )
@@ -169,6 +170,7 @@ function startDrag(x, y, target, pt) {
     !dimEl &&
     S.mode !== "view" &&
     !S.pickConn &&
+    !S.glPick &&
     !S.full
   )
     return false;
@@ -381,6 +383,7 @@ function pEnd(e) {
         lt &&
         (d.it || S.full) &&
         !S.pickConn &&
+        !S.glPick &&
         now - lt.t < 380 &&
         Math.hypot(d.x - lt.x, d.y - lt.y) < 36
       ) {
@@ -392,6 +395,7 @@ function pEnd(e) {
       }
       S.lastTap =
         d.it || S.full ? { t: now, x: d.x, y: d.y, tab: S.tab } : null;
+      if (S.glPick && glPickTap(d.x, d.y)) return;
       if (S.pickConn && canEdit()) {
         const s2 = P.surfaces.find((x) => x.id === S.pickConn);
         const it = S.items.find((i) => i.s === s2);

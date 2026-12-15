@@ -669,6 +669,7 @@ function act(a, arg, b) {
     case "glToggle":
     case "glShift":
     case "glSet":
+    case "glPick":
       glAct(a, arg);
       break;
     case "tipOk":

@@ -6,7 +6,9 @@
    - walls: a level line at the top of the first row (or the ledger height) + a plumb line;
    - floors / pans: a cross through the joints nearest the middle.
    Each can be moved joint by joint, turned off per surface, and the whole feature toggled with ⊹.
-   Distances say where to mark them from the walls / floor. */
+   Distances say where to mark them from the walls / floor. By default they go to the farthest
+   edges of the surface; "Measure from" (gl.ref) takes them from one doorway or one side instead:
+   the line along it gets its distance at both ends, the line across it - from both its ends. */
 const GLT = {
   ru: {
     btn: "Линия",
@@ -44,6 +46,24 @@ const GLT = {
       rt: "от правого верхнего угла",
     },
     none: "Для этой раскладки линию не построить (нет прямых швов).",
+    ref: "Считать от",
+    refAll: "Крайних краёв",
+    door: "Проход",
+    edge: { b: "Низ", t: "Верх", l: "Слева", r: "Справа" },
+    sideN: "сторона",
+    pick: "Выбрать на чертеже",
+    pickT: "Нажми на стену или проход",
+    endA: {
+      l: "левый край",
+      r: "правый край",
+      b: "нижний край",
+      t: "верхний край",
+    },
+    at: "у края",
+    even: "по всей длине",
+    past: "дальше края",
+    refHint: "Размеры от выделенной оранжевым линии.",
+    refNo: "Эта линия не пересекает выбранную сторону, размеры от стен.",
   },
   en: {
     btn: "Line",
@@ -81,6 +101,19 @@ const GLT = {
       rt: "from the top-right corner",
     },
     none: "No straight joint to run a line on in this layout.",
+    ref: "Measure from",
+    refAll: "Outermost edges",
+    door: "Doorway",
+    edge: { b: "Bottom", t: "Top", l: "Left", r: "Right" },
+    sideN: "side",
+    pick: "Pick on the drawing",
+    pickT: "Tap a wall or a doorway",
+    endA: { l: "left end", r: "right end", b: "bottom end", t: "top end" },
+    at: "at the",
+    even: "all along",
+    past: "past the",
+    refHint: "Sizes are from the side marked orange.",
+    refNo: "This line doesn't cross the chosen side; sizes are from the walls.",
   },
 };
 const glt = (k) => (GLT[lang] || GLT.en)[k];
@@ -88,6 +121,167 @@ const glt = (k) => (GLT[lang] || GLT.en)[k];
 function glState(s) {
   s.gl = s.gl || { h: true, v: true, dh: 0, dv: 0 };
   return s.gl;
+}
+/* everything the line can be measured from: doorways (the tile's edge there) and the sides */
+function glRefs(s, G) {
+  const O = G.outer || G.region,
+    n = O.length,
+    sg = sArea(O) > 0 ? 1 : -1,
+    out = [];
+  const seg = (i) => {
+    const a = O[i % n],
+      b = O[(i + 1) % n],
+      L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    return { a, b, L, u, nr: [u[1] * sg, -u[0] * sg] };
+  };
+  const pos = (q) =>
+    Math.abs(q.nr[1]) >= Math.abs(q.nr[0])
+      ? q.nr[1] < 0
+        ? "b"
+        : "t"
+      : q.nr[0] < 0
+        ? "l"
+        : "r";
+  if (s.type !== "wall")
+    (s.trans || []).forEach((tr, j) => {
+      const q = seg(+tr.edge || 0),
+        f0 = Math.max(0, Math.min(q.L, +tr.from || 0)),
+        f1 = Math.max(f0, Math.min(q.L, f0 + (+tr.len || 0))),
+        d = transExt(tr),
+        at = (f) => [
+          q.a[0] + q.u[0] * f + q.nr[0] * d,
+          q.a[1] + q.u[1] * f + q.nr[1] * d,
+        ];
+      if (f1 - f0 < 1) return;
+      out.push({
+        key: "d" + j,
+        id: tr.id,
+        a: at(f0),
+        b: at(f1),
+        L: f1 - f0,
+        u: q.u,
+        nr: q.nr,
+        name: `${glt("door")} · ${t("adj_" + tr.adj)} · ${fmtIn(f1 - f0)}″`,
+      });
+    });
+  for (let i = 0; i < n; i++) {
+    const q = seg(i);
+    if (q.L < 6) continue; // small jogs are nothing to measure from
+    out.push(
+      Object.assign(q, {
+        key: "e" + i,
+        name: `${glt("edge")[pos(q)]} · ${glt("sideN")} ${i + 1} · ${fmtIn(q.L)}″`,
+      }),
+    );
+  }
+  return out;
+}
+function glRefOf(s, G) {
+  const r = glState(s).ref;
+  if (!r) return null;
+  const L = glRefs(s, G);
+  // a doorway is found by its id; the plan rebuilds doorways with new ids, then by its number
+  return (
+    (r.id && L.find((q) => q.id === r.id)) ||
+    L.find((q) => q.key === r.key) ||
+    null
+  );
+}
+function glSetRef(s, q) {
+  const st = glState(s);
+  if (q) st.ref = q.id ? { key: q.key, id: q.id } : { key: q.key };
+  else delete st.ref;
+}
+/* distances of one line from the chosen side */
+function glRefDist(ln, q) {
+  const dx = ln.B[0] - ln.A[0],
+    dy = ln.B[1] - ln.A[1],
+    L = Math.hypot(dx, dy);
+  if (L < 1e-6) return null;
+  const d = [dx / L, dy / L],
+    c = Math.abs(d[0] * q.u[0] + d[1] * q.u[1]),
+    foot = (p) => {
+      const k = (p[0] - ln.A[0]) * d[0] + (p[1] - ln.A[1]) * d[1];
+      return [ln.A[0] + d[0] * k, ln.A[1] + d[1] * k];
+    };
+  if (c > 0.94) {
+    // along the side: straight across at both its ends (they differ when the wall is not square)
+    const fa = foot(q.a),
+      fb = foot(q.b),
+      da = Math.hypot(q.a[0] - fa[0], q.a[1] - fa[1]),
+      db = Math.hypot(q.b[0] - fb[0], q.b[1] - fb[1]);
+    return { k: "p", da, db, even: fmtIn(da) === fmtIn(db) };
+  }
+  // across the side: where it meets it, from both ends
+  const den = q.u[0] * d[1] - q.u[1] * d[0];
+  if (Math.abs(den) < 1e-9) return null;
+  const k = ((ln.A[0] - q.a[0]) * d[1] - (ln.A[1] - q.a[1]) * d[0]) / den;
+  if (c > 0.35 && (k < 0 || k > q.L)) return null;
+  return { k: "x", da: k, db: q.L - k };
+}
+// which end of the side is a / b: left-right, or bottom-top on upright sides
+function glEnds(q) {
+  return Math.abs(q.u[0]) >= Math.abs(q.u[1])
+    ? q.u[0] > 0
+      ? ["l", "r"]
+      : ["r", "l"]
+    : q.u[1] > 0
+      ? ["b", "t"]
+      : ["t", "b"];
+}
+function glRefRows(r, q) {
+  const E = glEnds(q).map((k) => glt("endA")[k]);
+  if (r.k === "p")
+    return r.even
+      ? [[glt("even"), r.da]]
+      : [
+          [`${glt("at")} (${E[0]})`, r.da],
+          [`${glt("at")} (${E[1]})`, r.db],
+        ];
+  if (r.da < 0) return [[`${glt("past")} (${E[0]})`, -r.da]];
+  if (r.db < 0) return [[`${glt("past")} (${E[1]})`, -r.db]];
+  return [
+    [E[0], r.da],
+    [E[1], r.db],
+  ];
+}
+// tap on the drawing while picking: the nearest side (a doorway wins over its wall)
+function glPickAt(it, w, tol) {
+  let best = null,
+    bd = tol;
+  glRefs(it.s, it.R.G).forEach((q) => {
+    const k = Math.max(
+        0,
+        Math.min(q.L, (w[0] - q.a[0]) * q.u[0] + (w[1] - q.a[1]) * q.u[1]),
+      ),
+      d = Math.hypot(w[0] - q.a[0] - q.u[0] * k, w[1] - q.a[1] - q.u[1] * k);
+    if (d < bd - 0.01 * tol) {
+      bd = d;
+      best = q;
+    }
+  });
+  return best;
+}
+function glPickTap(x, y) {
+  const it = S.items && S.items.find((i) => i.s.id === S.glPick);
+  if (!it || !it.R || !it.R.G || isMulti()) {
+    S.glPick = null;
+    return false;
+  }
+  const w = toWorld(x, y),
+    q = glPickAt(it, [w[0] - it.dx, w[1] - it.dy], 40 * S.upp);
+  if (!q) {
+    toast(glt("pickT"), false);
+    return true;
+  }
+  S.glPick = null;
+  toastHide();
+  glSetRef(it.s, q);
+  saveSoon();
+  draw();
+  glModal();
+  return true;
 }
 // the joints of the layout, in the layout's own frame
 function glJoints(R) {
@@ -140,7 +334,7 @@ function glCalc(s, R) {
       (bi, x, i) => (Math.abs(x - v) < Math.abs(arr[bi] - v) ? i : bi),
       0,
     );
-  const out = { lines: [], a: R.a || 0 };
+  const out = { lines: [], a: R.a || 0, ref: glRefOf(s, G) };
   const cx = (bb.x0 + bb.x1) / 2,
     cy = (bb.y0 + bb.y1) / 2;
   if (st.v && xs.length) {
@@ -171,6 +365,7 @@ function glCalc(s, R) {
     if (!ch) return;
     ln.A = [p[0] + d[0] * ch[0].t, p[1] + d[1] * ch[0].t];
     ln.B = [p[0] + d[0] * ch[1].t, p[1] + d[1] * ch[1].t];
+    if (out.ref) ln.ref = glRefDist(ln, out.ref);
     if (!out.a) {
       // straight layout: plain distances from the sides
       if (ln.ax === "v") ln.dist = { l: p[0] - wb.x0, r: wb.x1 - p[0] };
@@ -209,11 +404,26 @@ function glSVG(s, R, px, fs) {
   const st = glState(s);
   if (st.off) return "";
   const C = glCalc(s, R);
-  if (!C || C.none) return "";
   const col = "#e8590c";
   let h = "";
+  if (S.glPick === s.id)
+    glRefs(s, R.G).forEach(
+      (q) =>
+        (h += `<line x1="${q.a[0]}" y1="${-q.a[1]}" x2="${q.b[0]}" y2="${-q.b[1]}" stroke="${col}" stroke-width="${px(q.id ? 12 : 8)}" stroke-linecap="round" opacity="${q.id ? 0.75 : 0.4}" pointer-events="none"/>`),
+    );
+  if (!C || C.none) return h;
   const T = (x, y, txt, anchor) =>
-    `<text x="${x}" y="${-y}" font-size="${px(11.5 * fs)}" text-anchor="${anchor || "middle"}" dominant-baseline="central" fill="${col}" font-weight="800" font-family="${FONT}" paint-order="stroke" stroke="${PAL.bg}" stroke-width="${px(3.5)}" pointer-events="none">${esc(txt)}</text>`;
+    `<text class="lbD" x="${x}" y="${-y}" font-size="${px(11.5 * fs)}" text-anchor="${anchor || "middle"}" dominant-baseline="central" fill="${col}" font-weight="800" font-family="${FONT}" paint-order="stroke" stroke="${PAL.bg}" stroke-width="${px(3.5)}" pointer-events="none">${esc(txt)}</text>`;
+  const q = C.ref;
+  if (q)
+    h += `<line class="glRef" x1="${q.a[0]}" y1="${-q.a[1]}" x2="${q.b[0]}" y2="${-q.b[1]}" stroke="${col}" stroke-width="${px(4)}" stroke-linecap="round" pointer-events="none"/>`;
+  // a size line with ticks and its number in the middle
+  const dim = (a, b, v) => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      n = [(-(b[1] - a[1]) / L) * +px(4), ((b[0] - a[0]) / L) * +px(4)];
+    h += `<path d="M${a[0]} ${-a[1]}L${b[0]} ${-b[1]}${[a, b].map((c) => `M${c[0] - n[0]} ${-(c[1] - n[1])}L${c[0] + n[0]} ${-(c[1] + n[1])}`).join("")}" stroke="${col}" stroke-width="${px(1.3)}" fill="none" pointer-events="none"/>`;
+    h += T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, fmtIn(v));
+  };
   C.lines.forEach((ln) => {
     const ext = +px(10),
       dx = ln.B[0] - ln.A[0],
@@ -231,7 +441,36 @@ function glSVG(s, R, px, fs) {
     );
     // sizes go just inside the outline, next to the line's start, so they don't sit on the room sizes
     const inA = [ln.A[0] + ux * +px(22), ln.A[1] + uy * +px(22)];
-    if (ln.dist) {
+    if (ln.ref && ln.ref.k === "p") {
+      // from the side straight to the line, near both ends when they differ
+      const on = (f) => {
+        const p = [q.a[0] + q.u[0] * q.L * f, q.a[1] + q.u[1] * q.L * f],
+          k = (p[0] - ln.A[0]) * ux + (p[1] - ln.A[1]) * uy;
+        return [p, [ln.A[0] + ux * k, ln.A[1] + uy * k]];
+      };
+      const r = ln.ref;
+      if (r.even) dim(...on(0.25), r.da);
+      else {
+        dim(...on(0.06), r.da);
+        dim(...on(0.94), r.db);
+      }
+    } else if (ln.ref) {
+      // along the side, just outside it, past the side's own size
+      // (inside on upright sides: there is no room for the number next to the screen edge)
+      const o =
+          Math.abs(q.u[0]) >= Math.abs(q.u[1]) ? +px(30 * fs) : -px(48 * fs),
+        at = (k) => [
+          q.a[0] + q.u[0] * k + q.nr[0] * o,
+          q.a[1] + q.u[1] * k + q.nr[1] * o,
+        ],
+        r = ln.ref;
+      if (r.da < 0) dim(at(r.da), at(0), -r.da);
+      else if (r.db < 0) dim(at(q.L), at(r.da), -r.db);
+      else {
+        if (r.da > 0.03) dim(at(0), at(r.da), r.da);
+        if (r.db > 0.03) dim(at(r.da), at(q.L), r.db);
+      }
+    } else if (ln.dist) {
       if (ln.ax === "v") {
         const k = ln.dist;
         h += T(inA[0] - +px(5), inA[1], `◂ ${fmtIn(k.l)}`, "end");
@@ -264,13 +503,30 @@ function glModal() {
   h += `<label class="chk"><input type="checkbox" data-gl="on" ${on ? "checked" : ""}> ${glt("on")}</label>`;
   if (!C || C.none) h += `<p class="hint">${glt("none")}</p>`;
   else {
+    const cr = C.ref;
+    h += `<div class="glrow"><label class="f"><span>${glt("ref")}</span><select data-gl="ref"><option value="">${glt("refAll")}</option>${glRefs(
+      s,
+      R.G,
+    )
+      .map(
+        (q) =>
+          `<option value="${q.key}" ${cr && cr.key === q.key ? "selected" : ""}>${esc(q.name)}</option>`,
+      )
+      .join(
+        "",
+      )}</select></label><div class="btns"><button class="btn sm" data-act="glPick">${glt("pick")}</button></div>${cr ? `<p class="hint">${glt("refHint")}</p>` : ""}</div>`;
     ["h", "v"].forEach((ax) => {
       const ln = C.lines.find((l) => l.ax === ax),
         name = wall ? glt(ax + "W") : glt(ax);
       h += `<div class="glrow"><label class="chk"><input type="checkbox" data-gl="${ax}" ${st[ax] ? "checked" : ""}> <b>${name}</b></label>`;
       if (ln) {
         h += `<div class="glsh"><span>${glt("shift")}</span><button class="btn sm" data-act="glShift:${ax}:-1">${ax === "v" ? "◀" : "▼"}</button><b>${ln.i + 1}/${ln.n}</b><button class="btn sm" data-act="glShift:${ax}:1">${ax === "v" ? "▶" : "▲"}</button></div>`;
-        if (ln.dist)
+        if (cr && !ln.ref) h += `<p class="hint">${glt("refNo")}</p>`;
+        if (ln.ref)
+          h += `<div class="pcm">${glRefRows(ln.ref, cr)
+            .map(([k, v]) => `<div>${k}: <b>${fmtIn(v)}″</b></div>`)
+            .join("")}</div>`;
+        else if (ln.dist)
           h += `<div class="pcm">${Object.keys(ln.dist)
             .map((k) => `<div>${F[k]}: <b>${fmtIn(ln.dist[k])}″</b></div>`)
             .join("")}</div>`;
@@ -300,7 +556,9 @@ document.addEventListener("change", (e) => {
       DB.glOff = false;
       st.off = false;
     } else st.off = true;
-  } else st[el.dataset.gl] = el.checked;
+  } else if (el.dataset.gl === "ref")
+    glSetRef(s, R && glRefs(s, R.G).find((q) => q.key === el.value));
+  else st[el.dataset.gl] = el.checked;
   saveSoon();
   draw();
   renderTools();
@@ -324,6 +582,7 @@ function glAct(a, arg) {
     if (arg === "reset") {
       st.dh = st.dv = 0;
       st.h = st.v = true;
+      delete st.ref;
     } else {
       const [ax, d] = arg.split(":"),
         ln0 = ((glCalc(s, R) || {}).lines || []).find((l) => l.ax === ax);
@@ -336,5 +595,17 @@ function glAct(a, arg) {
     draw();
     glModal();
   }
-  if (a === "glSet") glModal();
+  if (a === "glSet") {
+    S.glPick = null;
+    glModal();
+  }
+  if (a === "glPick") {
+    DB.glOff = false;
+    st.off = false;
+    S.glPick = s.id;
+    closeModal();
+    renderTools();
+    draw();
+    toast(glt("pickT"), false);
+  }
 }
