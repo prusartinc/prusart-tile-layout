@@ -131,7 +131,9 @@ function planSheet() {
     }
     if (it.k === "register") h += F(pt("plDp"), p + "dp", "len", "p");
     if (it.k === "niche") h += F(pt("plDp"), p + "dp", "len", "p");
-    if (!K.floor && it.k !== "shower" && it.k !== "bench")
+    // pipes and boxes: the size comes from the type (70-mep)
+    const mepPt = K.pt && typeof MEP_K !== "undefined" && MEP_K.has(it.k);
+    if (!K.floor && !mepPt && it.k !== "shower" && it.k !== "bench")
       h += F(pt("plHh"), p + "h", "len", "p");
     if (["window", "ucab", "mirror", "niche", "shelf"].includes(it.k))
       h += F(pt("plZ"), p + "z", "len", "p");

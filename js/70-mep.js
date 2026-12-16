@@ -4,7 +4,9 @@
    Plan items for what comes out of a wall (a kitchen sink wall, a laundry, a vanity):
    water supply (3/8″, 1/2″, 3/4″; hot / cold), drain stub (1 1/2″, 2″, 3″), vent /
    cleanout cap, gas (1/2″, 3/4″), electrical boxes (1-, 2-, 3-gang, 4″ square,
-   4 11/16″ square, round / octagon, low-voltage) and an access panel.
+   4 11/16″ square, round / octagon, low-voltage) and an access panel; a sewer access
+   (cleanout fitting with a plug) and a hole for a flexible electrical conduit — for
+   these two the outside diameter can be typed as measured on site.
    Position: wall + distance along it (center) + height of the center from the floor.
    On the wall's tile: a round hole = pipe outside size + clearance (1/4″ by default,
    the escutcheon covers it), a box cut to the box, an access panel cut out.
@@ -18,6 +20,10 @@ const MPT = {
     k_cap: "Заглушка / вентиляция",
     k_box: "Электрокоробка",
     k_acc: "Люк / ревизия",
+    k_cln: "Sewer access",
+    k_cdt: "Отверстие под conduit",
+    od: "Наружный диаметр (замерь)",
+    coH: "Не закрывать плиткой: пробка должна откручиваться. Сверху — съёмная крышка.",
     sz: "Размер трубы",
     hc: "Вода",
     hc_c: "холодная",
@@ -55,6 +61,10 @@ const MPT = {
     k_cap: "Cap / vent",
     k_box: "Electrical box",
     k_acc: "Access panel",
+    k_cln: "Sewer access",
+    k_cdt: "Electrical conduit hole",
+    od: "Outside diameter (measure it)",
+    coH: "Don't tile over it: the plug must come out. Cover it with a removable plate.",
     sz: "Pipe size",
     hc: "Water",
     hc_c: "cold",
@@ -99,7 +109,18 @@ const MEP_OD = {
   drn: { 1.5: 1.9, 2: 2.375, 3: 3.5 },
   cap: { 1.5: 1.9, 2: 2.375, 3: 3.5 },
   gas: { "1/2": 0.84, "3/4": 1.05 },
+  // the fitting around the plug, not the pipe; makers differ, so these are starting values
+  cln: { 1.5: 2.375, 2: 2.875, 3: 4, 4: 5 },
+  // flexible metal conduit, trade size → outside
+  cdt: { "3/8": 0.585, "1/2": 0.875, "3/4": 1.075, "1in": 1.34 },
 };
+const MEP_OWN = new Set(["cln", "cdt"]); // outside diameter can be typed
+const mepOD = (it) =>
+  MEP_OWN.has(it.k) && +it.od > 0
+    ? +it.od
+    : MEP_OD[it.k]
+      ? MEP_OD[it.k][it.sz]
+      : 0;
 const MEP_SZL = {
   "3/8": "3/8″",
   "1/2": "1/2″",
@@ -107,6 +128,8 @@ const MEP_SZL = {
   1.5: "1 1/2″",
   2: "2″",
   3: "3″",
+  4: "4″",
+  "1in": "1″",
 };
 /* box face: w, h, round? */
 const MEP_BOX = {
@@ -118,8 +141,17 @@ const MEP_BOX = {
   oct: [4, 4, 1],
   lv: [2.25, 3.75],
 };
-const MEP_K = new Set(["sup", "drn", "gas", "cap", "box", "acc"]);
+const MEP_K = new Set(["sup", "drn", "gas", "cap", "box", "acc", "cln", "cdt"]);
 
+const MEP_IC = {
+  cln: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M8.5 8.5h7v7h-7z",
+  cdt: "M9 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z M5.5 8.5H22 M5.5 15.5H22 M12 8.5v7 M15.5 8.5v7 M19 8.5v7",
+};
+Object.keys(MEP_IC).forEach(
+  (k) =>
+    (MEP_IC[k] =
+      `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-4px" aria-hidden="true"><path d="${MEP_IC[k]}"/></svg>`),
+);
 Object.assign(PL_KINDS, {
   sup: { ic: "≈", w: 0.625, dp: 2, h: 0.625, z: 20, pt: 1 },
   drn: { ic: "◎", w: 1.9, dp: 3, h: 1.9, z: 18, pt: 1 },
@@ -127,8 +159,10 @@ Object.assign(PL_KINDS, {
   gas: { ic: "G", w: 0.84, dp: 2, h: 0.84, z: 12, pt: 1 },
   box: { ic: "▣", w: 4, dp: 2, h: 4, z: 18, pt: 1, el: 1 },
   acc: { ic: "▭", w: 14, dp: 0, h: 14, z: 6, inwall: 1 },
+  cln: { ic: MEP_IC.cln, w: 2.875, dp: 3, h: 2.875, z: 18, pt: 1 },
+  cdt: { ic: MEP_IC.cdt, w: 0.875, dp: 2, h: 0.875, z: 12, pt: 1, el: 1 },
 });
-["sup", "drn", "cap", "gas", "box", "acc"].forEach(
+["sup", "drn", "cap", "cln", "gas", "box", "cdt", "acc"].forEach(
   (k) => PL_ORDER.includes(k) || PL_ORDER.push(k),
 );
 
@@ -145,15 +179,14 @@ function mepNorm(it) {
     const T = MEP_OD[it.k];
     if (!T[it.sz])
       it.sz =
-        it.k === "sup"
-          ? "1/2"
-          : it.k === "gas"
-            ? "1/2"
-            : it.k === "cap"
-              ? "2"
-              : "1.5";
+        { sup: "1/2", gas: "1/2", cdt: "1/2", cap: "2", cln: "2" }[it.k] ||
+        "1.5";
     if (it.k === "sup" && !it.hc) it.hc = "c";
-    it.w = it.h = T[it.sz];
+    if (MEP_OWN.has(it.k) && (it.odS !== it.sz || !(+it.od > 0))) {
+      it.od = T[it.sz]; // another size picked: back to its usual diameter
+      it.odS = it.sz;
+    }
+    it.w = it.h = mepOD(it);
   }
 }
 /* heights typed from the floor tile: the drawing and the cuts are from the subfloor */
@@ -169,8 +202,7 @@ function mepOff() {
     return 0;
   }
 }
-const mepHole = (it) =>
-  (MEP_OD[it.k] ? MEP_OD[it.k][it.sz] : 0) + Math.max(0, +it.cl || 0);
+const mepHole = (it) => mepOD(it) + Math.max(0, +it.cl || 0);
 
 /* what it is called on the tile drawing */
 function mepName(it) {
@@ -235,7 +267,15 @@ function mepOpen0(it, xc, z, x0) {
 function mepLab(it) {
   if (!MEP_K.has(it.k)) return "";
   if (it.k === "sup") return it.hc === "h" ? "H" : it.hc === "c" ? "C" : "W";
-  return { drn: "D", gas: "G", cap: "V", box: "E", acc: "A" }[it.k];
+  return {
+    drn: "D",
+    gas: "G",
+    cap: "V",
+    box: "E",
+    acc: "A",
+    cln: "CO",
+    cdt: "EC",
+  }[it.k];
 }
 /* items of one wall, numbered left to right as the wall is seen */
 function mepList(i) {
@@ -304,7 +344,7 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
         );
     return shape + badge(xc, zc, Math.max(b[0], b[1]) / 2);
   }
-  const od = MEP_OD[it.k][it.sz],
+  const od = mepOD(it),
     col =
       it.k === "sup"
         ? it.hc === "h"
@@ -314,11 +354,27 @@ function mepElev(it, xc, zc, Y, R, stc, sw, k) {
             : "#888"
         : it.k === "gas"
           ? "#c9a227"
-          : "#9a968c",
+          : it.k === "cln"
+            ? "#f1eee6"
+            : it.k === "cdt"
+              ? "#c3c7cb"
+              : "#9a968c",
     rr = Math.max(od / 2, 1.6 * k, 0.9); // never smaller than a readable dot
   return (
     `<circle cx="${xc}" cy="${Y(zc)}" r="${mepHole(it) / 2}" fill="none" stroke="${stc}" stroke-width="${0.5 * k}" stroke-dasharray="${1 * k} ${1 * k}"/>` +
     `<circle cx="${xc}" cy="${Y(zc)}" r="${rr}" fill="${col}" stroke="${stc}" stroke-width="${sw}"/>` +
+    // the square head of the plug / the open end of the conduit
+    (it.k === "cln"
+      ? R(
+          xc - rr * 0.42,
+          zc - rr * 0.42,
+          rr * 0.84,
+          rr * 0.84,
+          `fill="none" stroke="${stc}" stroke-width="${sw}"`,
+        )
+      : it.k === "cdt"
+        ? `<circle cx="${xc}" cy="${Y(zc)}" r="${rr * 0.6}" fill="#33363a"/>`
+        : "") +
     badge(xc, zc, Math.max(rr, mepHole(it) / 2))
   );
 }
@@ -430,7 +486,13 @@ function mepTablePDF(x, i, M, y, w) {
   const ch = changed;
   changed = function () {
     try {
-      if (P && P.plan && P.plan.items) P.plan.items.forEach(mepNorm);
+      if (P && P.plan && P.plan.items) {
+        P.plan.items.forEach(mepNorm);
+        // the sheet isn't redrawn while typing: keep the hole size in step
+        const e = document.getElementById("mepHoleV"),
+          it = e && S.plan && P.plan.items.find((x) => x.id === S.plan.sel);
+        if (it) e.textContent = fmt(mepHole(it));
+      }
     } catch (e) {}
     return ch.apply(this, arguments);
   };
@@ -468,6 +530,7 @@ function mepTablePDF(x, i, M, y, w) {
           f += SEL(mpt("hc"), p + "hc", ["c", "h", "x"], 1, "p", "", (o) =>
             mpt("hc_" + o),
           );
+        if (MEP_OWN.has(it.k)) f += F(mpt("od"), p + "od", "len", "p");
         f += F(mpt("cl"), p + "cl", "len", "p");
       }
       f += SEL(mpt("zref"), "plan.mepZ", ["tile", "sub"], 1, "p", "", (o) =>
@@ -478,7 +541,7 @@ function mepTablePDF(x, i, M, y, w) {
       if (MEP_OD[it.k])
         h = h.replace(
           "</h4>",
-          `</h4><p class="hint">${mpt("hole")}: ⌀ ${fmt(mepHole(it))}</p>`,
+          `</h4><p class="hint">${mpt("hole")}: ⌀ <span id="mepHoleV">${fmt(mepHole(it))}</span>${it.k === "cln" ? "<br>" + mpt("coH") : ""}</p>`,
         );
     } catch (e) {
       console.error(e);
@@ -515,7 +578,9 @@ function mepTablePDF(x, i, M, y, w) {
                 : it.k === "acc"
                   ? `${mpt("k_acc")} ${fmt(+it.w)} × ${fmt(+it.h)}`
                   : `${mpt("k_" + it.k)} ${MEP_SZL[it.sz]}${it.k === "sup" && it.hc !== "x" ? " " + mpt("hc_" + it.hc) : ""}`;
-            const along = it.k === "acc" ? +it.c - it.w / 2 : +it.c,
+            // as the wall is seen from the room, the same as on the wall view
+            const xc = planWall(+it.wall, planPts()).ex(+it.c),
+              along = it.k === "acc" ? xc - it.w / 2 : xc,
               ht =
                 it.k === "acc"
                   ? `${gcx("bottom")} ${fmt(+it.z)}`

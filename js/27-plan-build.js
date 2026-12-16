@@ -342,6 +342,8 @@ function planWallOps(i, pts, ox, oy, s) {
         case "drn":
         case "gas":
         case "cap":
+        case "cln":
+        case "cdt":
         case "box":
         case "acc": {
           // pipes, boxes and panels on the wall (70-mep)
