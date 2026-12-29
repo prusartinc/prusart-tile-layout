@@ -12,6 +12,12 @@ function angOf(T) {
     (((+T.ang || 0) + (T.shape === "hex" && T.rot ? 90 : 0)) * Math.PI) / 180
   );
 }
+/* quarter turns counter-clockwise (0–3) of an angle in radians; null when it is a slant */
+function quarters(a) {
+  const q = (a || 0) / (Math.PI / 2),
+    n = Math.round(q);
+  return Math.abs(q - n) < 1e-6 ? ((n % 4) + 4) % 4 : null;
+}
 function rdims(T) {
   if (T.shape === "penny") return { tw: +T.w, th: +T.w };
   return { tw: T.rot ? +T.h : +T.w, th: T.rot ? +T.w : +T.h };
@@ -909,6 +915,8 @@ function compute(s) {
   const main0 = pieces(X.regionL, X.holes, T, false, X.bot),
     cutOff = main0 && dropSlots(main0, T),
     main = cutOff && cutOff.keep;
+  // tile turned a quarter: sizes are written width × height as seen on the drawing
+  if (main && quarters(X.a) % 2) main.forEach((p) => (p.qt = true));
   const empty = {
     ...X,
     err: true,
@@ -1043,9 +1051,9 @@ function compute(s) {
                       ? "⊙ "
                       : "◿ "
                 : "") +
-              fmtIn(p.cw) +
+              fmtIn(p.qt ? p.ch : p.cw) +
               " × " +
-              fmtIn(p.ch);
+              fmtIn(p.qt ? p.cw : p.ch);
         if (p.hl) k += " + " + [...new Set(p.hl)].map((x) => t(x)).join(", ");
         const nt = notchTxt(p, " × ");
         if (nt) k += " · " + t("notchW") + " " + nt;
@@ -1227,12 +1235,13 @@ function notchDims(p) {
 }
 const notchTxt = (p, sep) =>
   notchDims(p)
+    .map((d) => (p.qt ? [d[1], d[0]] : d))
     .map((d) => fmtIn(d[0]) + sep + fmtIn(d[1]))
     .join(" + ");
 function pieceSize(p) {
   const w = p.taperW ? p.taperW.map(fmtIn).join("→") : fmtIn(p.cw),
     h = p.taper ? p.taper.map(fmtIn).join("→") : fmtIn(p.ch);
-  return (p.k === "p" ? "≈ " : "") + w + " × " + h;
+  return (p.k === "p" ? "≈ " : "") + (p.qt ? h + " × " + w : w + " × " + h);
 }
 function pieceNote(p) {
   const n = [];

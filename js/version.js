@@ -2,5 +2,5 @@
 "use strict";
 /* Release number, MAJOR.MINOR.PATCH (semver.org). Change it together with CACHE in
    sw.js and the top entry of CHANGELOG.md; tests/release_test.py checks they agree. */
-const APP_VERSION = "1.99.2";
-const APP_DATE = "2026-12-28";
+const APP_VERSION = "1.99.3";
+const APP_DATE = "2026-12-29";

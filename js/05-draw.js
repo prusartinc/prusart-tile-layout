@@ -404,7 +404,7 @@ function surfBody(s, R, o) {
       }
     } catch (e) {}
     const cl = Math.min(+c.len || cx1 - cx0, cx1 - cx0);
-    h += `<rect x="${cx0}" y="0" width="${cl}" height="${c.w}" fill="#dcd5c8" stroke="#6b665e" stroke-width="${px(1)}"/><text x="${cx0 + cl / 2}" y="${c.w / 2}" font-size="${Math.min(+px(11 * fs0), c.w * 0.7)}" text-anchor="middle" dominant-baseline="central" fill="#4d4840" font-family="${FONT}">Curb ${fmt(c.w)} × ${fmt(c.h)}</text>`;
+    h += `<rect x="${cx0}" y="0" width="${cl}" height="${c.w}" fill="#dcd5c8" stroke="#6b665e" stroke-width="${px(1)}"/><text x="${cx0 + cl / 4}" y="${c.w / 2}" font-size="${Math.min(+px(11 * fs0), c.w * 0.7)}" text-anchor="middle" dominant-baseline="central" fill="#4d4840" font-family="${FONT}">Curb ${fmt(c.w)} × ${fmt(c.h)}</text>`;
   }
   if (LAYER !== "prep" && LAYER !== "wire")
     h += `<path d="${pd(G.region)}${hD}" fill-rule="evenodd" fill="${PAL.grout}"/>`;
@@ -716,22 +716,21 @@ function surfBody(s, R, o) {
     for (const p of R.all) {
       if (p.full || p.k !== "r") continue;
       const b = p.b;
+      const by = (u, v) => (p.qt ? v + "×" + u : u + "×" + v);
       let tx0 =
         p.cutX && p.cutY
-          ? fmtIn(p.cw) + "×" + fmtIn(p.ch)
+          ? by(fmtIn(p.cw), fmtIn(p.ch))
           : p.cutX
             ? fmtIn(p.cw)
             : p.cutY
               ? fmtIn(p.ch)
-              : fmtIn(p.cw) + "×" + fmtIn(p.ch);
+              : by(fmtIn(p.cw), fmtIn(p.ch));
       let tx = tx0;
       if (p.taper || p.taperW) {
         const wp = p.taperW ? p.taperW.map(fmtIn).join("→") : fmtIn(p.cw),
           hp = p.taper ? p.taper.map(fmtIn).join("→") : fmtIn(p.ch);
         tx =
-          (p.cutX ? wp : "") +
-          (p.cutX && p.cutY ? "×" : "") +
-          (p.cutY ? hp : "");
+          p.cutX && p.cutY ? by(wp, hp) : p.cutX ? wp : p.cutY ? hp : "";
       } else if (p.notch)
         tx =
           (p.arc
@@ -741,8 +740,14 @@ function surfBody(s, R, o) {
               : p.hl
                 ? "⊙ "
                 : "◿ ") + tx;
-      const lw = p.lp ? p.lp[2] : b.x1 - b.x0,
-        lh = p.lp ? p.lp[3] : b.y1 - b.y0;
+      // room for the label as seen on the screen, not in the frame of a turned tile
+      const la = p.own ? 0 : R.a,
+        qn = quarters(la),
+        slim = !p.lp && p.notch && !p.ax && !p.hl ? 0.72 : 1,
+        w0 = p.lp ? p.lp[2] : (b.x1 - b.x0) * slim,
+        h0 = p.lp ? p.lp[3] : (b.y1 - b.y0) * slim,
+        lw = qn % 2 ? h0 : w0,
+        lh = qn % 2 ? w0 : h0;
       const nt =
         p.notch && !p.taper && !p.taperW && !p.arc ? notchTxt(p, "×") : "";
       if (nt) {
@@ -761,11 +766,16 @@ function surfBody(s, R, o) {
       }
       const pl = p.lp
           ? [p.lp[0], p.lp[1]]
+          : p.notch && !p.ax && !p.hl && p.C && p.C.length > 2
+            ? polyMid(p.C) // an angled piece: the label stays on the tile
           : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
         w = p.own ? pl : R.toW(pl),
         x = w[0],
         y = -w[1];
-      const ang = (rot ? -90 : 0) - (p.own ? 0 : (R.a * 180) / Math.PI);
+      // read from the left or from below, never upside down
+      let ang = (rot ? -90 : 0) - (qn != null ? 0 : (la * 180) / Math.PI);
+      ang = (((ang % 180) + 180) % 180) - 180;
+      if (ang < -90 - 1e-6) ang += 180;
       const col = p.c === "bad" ? "#7d1410" : "#1d3550";
       let inner = esc(tx);
       if (nt && tx.indexOf("⌐") < 0 && !(S.nums && p.no)) {
@@ -1126,6 +1136,20 @@ function overlayInsets(r) {
     b = Math.max(b, r.bottom - q.top);
   }
   return { t: t ? t + 22 : 0, b: b ? b + 24 : 0, l: 0, r: rr ? rr + 8 : 0 };
+}
+/* centre of area of a polygon */
+function polyMid(C) {
+  let a = 0,
+    x = 0,
+    y = 0;
+  C.forEach((p, i) => {
+    const q = C[(i + 1) % C.length],
+      c = p[0] * q[1] - q[0] * p[1];
+    a += c;
+    x += (p[0] + q[0]) * c;
+    y += (p[1] + q[1]) * c;
+  });
+  return Math.abs(a) < 1e-9 ? C[0] : [x / (3 * a), y / (3 * a)];
 }
 /* where the drawing lies on the screen, from the frame around it: the drawing itself may be
    in the middle of its entry animation, and measuring it then shifts the next redraw */

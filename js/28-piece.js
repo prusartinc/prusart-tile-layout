@@ -54,8 +54,10 @@ const PCT = {
 };
 const pct = (k) => (PCT[lang] || PCT.en)[k] || k;
 
-/* the piece in its tile's own frame: tile W×H from corner A (0,0), piece polygon, cut edges, marks */
-function pieceGeom(p) {
+/* the piece on its tile: tile W×H from corner A (0,0), piece polygon, cut edges, marks.
+   turn = how the tile is turned on the surface: the card shows the piece the way it lies there
+   (on a slant: turned to the nearest quarter) */
+function pieceGeom(p, turn = 0) {
   let o, u, v, W, H;
   if (p.k === "p" && p.t && p.t.poly && p.t.poly.length === 4) {
     const Q = p.t.poly;
@@ -91,9 +93,16 @@ function pieceGeom(p) {
       L,
     };
   });
-  // keep the long side horizontal on the card
-  if (H > W + 1e-6) {
-    const rot = ([s, t]) => [t, W - s];
+  const turns =
+    ((Math.round(
+      ((p.own ? 0 : turn) + Math.atan2(u[1], u[0])) / (Math.PI / 2) - 1e-6,
+    ) %
+      4) +
+      4) %
+    4;
+  for (let i = 0; i < turns; i++) {
+    const h0 = H,
+      rot = ([s, t]) => [h0 - t, s];
     pts = pts.map(rot);
     holes = holes.map((h) => ({ ...h, c: rot(h.c), L: h.L.map(rot) }));
     [W, H] = [H, W];
@@ -222,11 +231,11 @@ function pieceGeom(p) {
 function pieceCard(it, p) {
   const s = it && it.s ? it.s : cur(),
     T = s ? effT(s) : null;
-  const G = pieceGeom(p),
+  const G = pieceGeom(p, it && it.R ? it.R.a : T ? angOf(T) : 0),
     { W, H, pts, cut, marks } = G,
     n = pts.length;
-  // drawing scale: fit about 300 × 230 px, with room for labels
-  const k = Math.min(300 / W, 220 / H),
+  // drawing scale: fit about 300 × 280 px, with room for labels
+  const k = Math.min(300 / W, 280 / H),
     pad = 46,
     VW = W * k + pad * 2,
     VH = H * k + pad * 2,
@@ -234,7 +243,7 @@ function pieceCard(it, p) {
     Y = (t2) => pad + (H - t2) * k;
   const P2 = (A) =>
     A.map((q) => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ");
-  let svg = `<svg viewBox="0 0 ${VW.toFixed(0)} ${VH.toFixed(0)}" width="100%" style="max-width:${VW.toFixed(0)}px;display:block;margin:0 auto">`;
+  let svg = `<svg viewBox="0 0 ${VW.toFixed(0)} ${VH.toFixed(0)}" width="100%" style="max-width:${VW.toFixed(0)}px;display:block;margin:0 auto;background:#fff;border-radius:14px">`;
   svg += `<defs><pattern id="pcw" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#f1eee7"/><path d="M0 0V7" stroke="#d6d0c4" stroke-width="2"/></pattern></defs>`;
   svg += `<rect x="${X(0)}" y="${Y(H)}" width="${W * k}" height="${H * k}" fill="url(#pcw)" stroke="#8d877b" stroke-width="1.2" stroke-dasharray="5 4"/>`;
   if (n >= 3)

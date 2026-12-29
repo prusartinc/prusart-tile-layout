@@ -59,6 +59,7 @@ or non-finite number. Run it before each release.
 |---|---|
 | `tests/gestures.py` | Touch control: zoom, moving the drawing and the tile, on the layout and the plan |
 | `tests/cuts_test.py` | Cut list and tile count: notches, holes, open joints at the edges |
+| `tests/orient_test.py` | Labels the right way up; the cut card turned as on the drawing |
 | `tests/release_test.py` | The release number is the same everywhere |
 
 ## Releases

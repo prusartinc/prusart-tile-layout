@@ -8,6 +8,16 @@ Release numbers follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PA
 
 Releases before 1.99.0 were numbered v1 to v98; they are described in the commit history.
 
+## [1.99.3] - 2026-12-29
+
+### Fixed
+- Sizes on turned tile are never upside down and lie flat wherever they fit.
+- The cut card shows the piece the way it lies on the drawing, not turned to suit the card.
+- On tile turned a quarter, sizes are written width × height as seen, on the drawing, in the cut list and in the PDF.
+- Labels of angled pieces stay on the piece. The curb label no longer covers the wall size.
+- Tablets: the number cards use the whole width and no longer cut off sizes; larger undo and redo buttons.
+- Full screen: a card opens above the number row. The cut card is readable in the dark theme.
+
 ## [1.99.2] - 2026-12-28
 
 ### Fixed
