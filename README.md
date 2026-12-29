@@ -45,7 +45,8 @@ they load in this order:
 | `js/26-plan-act.js` | Plan actions, snapping, rotate/mirror the room, glass along the pan |
 | `js/27-plan-build.js` | Plan → surfaces, code checks, room templates, client PDF sheets |
 | `js/14-init.js` | Startup (loads last), opens the dashboard |
-| `sw.js` | Offline cache (bump `CACHE` on each deploy) |
+| `js/version.js` | Release number and date |
+| `sw.js` | Offline cache (`CACHE` carries the release number) |
 | `tools/bundle.py` | Makes one self-contained HTML file (for sharing as a single file) |
 
 ## Tests
@@ -53,6 +54,17 @@ they load in this order:
 `python3 tests/fuzz.py` (needs Playwright + Chromium) runs ~900 combinations — every surface type and shape × every
 pattern, niches in every configuration, heating, tiny/degenerate sizes, huge mosaic areas — and reports any exception
 or non-finite number. Run it before each release.
+
+| Test | Checks |
+|---|---|
+| `tests/gestures.py` | Touch control: zoom, moving the drawing and the tile, on the layout and the plan |
+| `tests/cuts_test.py` | Cut list and tile count: notches, holes, open joints at the edges |
+| `tests/release_test.py` | The release number is the same everywhere |
+
+## Releases
+
+Semantic Versioning, see [CHANGELOG.md](CHANGELOG.md). For a release: change `js/version.js`, `CACHE` in `sw.js`
+and the top of `CHANGELOG.md`, run the tests, commit as `Release X.Y.Z: summary`, tag `vX.Y.Z`.
 
 
 ## License

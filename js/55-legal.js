@@ -12,7 +12,7 @@ const COPY_LINE = () =>
       if (el && !S.nh && !el.querySelector(".hcopy"))
         el.insertAdjacentHTML(
           "beforeend",
-          `<p class="hcopy">${COPY_LINE()}</p>`,
+          `<p class="hcopy">Tile Layout ${APP_VERSION} · ${APP_DATE}<br>${COPY_LINE()}</p>`,
         );
     } catch (e) {}
     return r;

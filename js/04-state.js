@@ -9,7 +9,7 @@ let DB,
     view: { zoom: 1, panX: 0, panY: 0 },
     labels: true,
     nums: false,
-    mode: "tiles",
+    mode: "view", // "view": one finger moves the drawing; "tiles": it moves the tile
     layer: "tile",
     client: false,
     step: 0.125,

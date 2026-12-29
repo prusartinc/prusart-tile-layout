@@ -2,12 +2,7 @@
 "use strict";
 /* ================= interaction ================= */
 const ptrs = new Map();
-let drag = null,
-  pinch = null;
-const dist = () => {
-  const a = [...ptrs.values()];
-  return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
-};
+let drag = null;
 function toWorld(cx, cy) {
   const r = svg.getBoundingClientRect();
   return [S.vb[0] + (cx - r.left) * S.upp, -(S.vb[1] + (cy - r.top) * S.upp)];
@@ -72,38 +67,184 @@ function connAt(cx, cy) {
   }
   return null;
 }
+/* ----- touch control -----
+   Two fingers always zoom and move the drawing, wherever they land.
+   One finger moves the drawing; it moves the tile only in move mode ("Move tile"),
+   and then from anywhere on the drawing. Handles that are visibly draggable (corner
+   points, drain, thermostat wire, floor zones) work directly. */
 svg.addEventListener(
   "touchstart",
   (e) => {
     if (S.tab === "tot") return;
-    if (e.touches.length > 1 || S.mode === "view") {
-      e.preventDefault();
-      return;
-    }
-    const tc = e.touches[0];
-    if (
-      (e.target && e.target.closest && e.target.closest("[data-vx]")) ||
-      (e.target && e.target.closest && e.target.closest("[data-drn]")) ||
-      S.pickConn ||
-      S.glPick ||
-      connAt(tc.clientX, tc.clientY) ||
-      (S.mode === "tiles" && canEdit() && hitAt(tc.clientX, tc.clientY))
-    )
-      e.preventDefault();
+    // the drawing owns every touch on it: no page scroll, no browser zoom
+    e.preventDefault();
   },
   { passive: false },
 );
-function startDrag(x, y, target, pt) {
-  const vxEl =
-    S.ptEdit && target && target.closest ? target.closest("[data-vx]") : null;
+/* ---------- move mode ---------- */
+let MV = null; // {snap, tab, op:{s,j}|null}
+const moving = () => S.mode === "tiles" && canEdit();
+const moveLabel = () =>
+  t(MV && MV.op ? "mvOnOp" : S.layer === "prep" ? "mvOnPrep" : "mvOn");
+const moveSnap = () => ({
+  link: Object.assign({}, P.link),
+  flink: Object.assign({}, P.flink),
+  s: P.surfaces.map((s) => ({
+    s,
+    ox: s.tile.ox,
+    oy: s.tile.oy,
+    prepO: s.prepO ? Object.assign({}, s.prepO) : s.prepO,
+    ops: s.openings.map((o) => [o, o.x, o.y]),
+  })),
+});
+function moveRestore(q) {
+  P.link.ox = q.link.ox;
+  P.link.oy = q.link.oy;
+  P.flink.ox = q.flink.ox;
+  P.flink.oy = q.flink.oy;
+  q.s.forEach((r) => {
+    r.s.tile.ox = r.ox;
+    r.s.tile.oy = r.oy;
+    if (r.prepO) r.s.prepO = Object.assign({}, r.prepO);
+    else delete r.s.prepO;
+    r.ops.forEach(([o, x, y]) => {
+      o.x = x;
+      o.y = y;
+    });
+  });
+}
+function moveStart(op) {
+  if (!canEdit()) return;
+  if (S.layer === "wire") S.layer = "tile";
+  S.ptEdit = false;
+  S.zoneMove = false;
+  S.mode = "tiles";
+  MV = { snap: moveSnap(), tab: S.tab, p: P, op: op || null };
+  renderTools();
+  draw();
+}
+function moveEnd(keep) {
+  const m = MV;
+  MV = null;
+  S.mode = "view";
+  S.opDrag = null;
+  if (m && !keep && m.p === P) {
+    moveRestore(m.snap);
+    changed();
+    renderPanel();
+  }
+  renderTools();
+  draw();
+}
+function renderMoveBar() {
+  let el = $("#mvbar");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "mvbar";
+    $("#stage").appendChild(el);
+  }
+  el.hidden = !moving();
+  el.innerHTML = moving()
+    ? `<button data-act="mvCancel">${t("mvUndo")}</button><button data-act="mvDone" class="on">${t("mvOk")}</button>`
+    : "";
+}
+/* leaving the surface, the project or the screen ends the mode and keeps the result */
+function moveLeave() {
+  if (
+    MV &&
+    (MV.tab !== S.tab || MV.p !== P || S.client || S.plan || S.home)
+  ) {
+    MV = null;
+    S.mode = "view";
+  }
+}
+/* ---------- view: zoom and pan without redrawing on every frame ---------- */
+const ZMAX = 14;
+const atFit = () =>
+  Math.abs(S.view.zoom - 1) < 0.03 && !S.view.panX && !S.view.panY;
+/* px position of the drawing's middle on the screen, free of the bars around it */
+function viewMid() {
+  const r = svg.getBoundingClientRect(),
+    I = overlayInsets(r),
+    ok = r.height - I.t - I.b > 80 && r.width - I.l - I.r > 80,
+    q = ok ? I : { t: 0, b: 0, l: 0, r: 0 };
+  return [
+    r.left + r.width / 2 + (q.l - q.r) / 2,
+    r.top + r.height / 2 + (q.t - q.b) / 2,
+  ];
+}
+function gestStart(pts) {
+  const n = pts.length,
+    m = [
+      pts.reduce((a, p) => a + p.x, 0) / n,
+      pts.reduce((a, p) => a + p.y, 0) / n,
+    ];
+  return {
+    m,
+    d: n > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1 : 0,
+    z: S.view.zoom,
+    px: S.view.panX || 0,
+    py: S.view.panY || 0,
+    upp: S.upp || 1,
+    vb: S.vb.slice(),
+    r: svg.getBoundingClientRect(),
+    c: viewMid(),
+  };
+}
+/* keeps the point that was under the fingers under them */
+function gestMove(g, m, z) {
+  const upp = (g.upp * g.z) / z;
+  S.view.zoom = z;
+  S.view.panX = g.px + (g.m[0] - g.c[0]) * g.upp - (m[0] - g.c[0]) * upp;
+  S.view.panY = g.py + (g.c[1] - g.m[1]) * g.upp - (g.c[1] - m[1]) * upp;
+  const wx = g.vb[0] + (g.m[0] - g.r.left) * g.upp,
+    wy = g.vb[1] + (g.m[1] - g.r.top) * g.upp;
+  S.vb = [
+    wx - (m[0] - g.r.left) * upp,
+    wy - (m[1] - g.r.top) * upp,
+    g.r.width * upp,
+    g.r.height * upp,
+  ];
+  S.upp = upp;
+  svg.setAttribute("viewBox", S.vb.join(" "));
+}
+/* after a gesture: back to fit when zoomed out, never lose the drawing off the screen */
+function gestEnd() {
+  if (S.view.zoom < 1.03) S.view = { zoom: 1, panX: 0, panY: 0 };
+  else if (S.items && S.items.length) {
+    let x0 = 1e9,
+      x1 = -1e9,
+      y0 = 1e9,
+      y1 = -1e9;
+    S.items.forEach((it) => {
+      const b = it.R.G.bb;
+      x0 = Math.min(x0, b.x0 + it.dx);
+      x1 = Math.max(x1, b.x1 + it.dx);
+      y0 = Math.min(y0, b.y0 + it.dy);
+      y1 = Math.max(y1, b.y1 + it.dy);
+    });
+    const cl = (v, a) => Math.max(-a, Math.min(a, v));
+    S.view.panX = cl(S.view.panX, (x1 - x0) / 2);
+    S.view.panY = cl(S.view.panY, (y1 - y0) / 2);
+  }
+  draw();
+}
+const fitView = () => {
+  S.view = { zoom: 1, panX: 0, panY: 0 };
+  draw();
+};
+/* ---------- one finger ---------- */
+function startDrag(x, y, target) {
+  const near = (sel) =>
+      target && target.closest ? target.closest(sel) : null,
+    base = { x, y, x0: x, y0: y, s: null, op: null, upp: S.upp, moved: false };
+  const vxEl = S.ptEdit ? near("[data-vx]") : null;
   if (vxEl && canEdit()) {
     const [si, vi] = vxEl.dataset.vx.split(":").map(Number),
       s = P.surfaces[si];
     if (s) {
       const T = effT(s);
-      drag = {
-        x,
-        y,
+      drag = Object.assign(base, {
         vx: {
           s,
           i: vi,
@@ -116,135 +257,152 @@ function startDrag(x, y, target, pt) {
           pos: s.pos ? { x: +s.pos.x || 0, y: +s.pos.y || 0 } : null,
           pan: [S.view.panX, S.view.panY],
         },
-        s: null,
-        op: null,
-        px: S.view.panX,
-        py: S.view.panY,
-        upp: S.upp,
-        moved: false,
-      };
+      });
       S.vbLock = { vb: S.vb.slice(), upp: S.upp };
-      return true;
+      return;
     }
   }
-  const dnEl =
-    target && target.closest && !S.ptEdit ? target.closest("[data-drn]") : null;
+  const dnEl = !S.ptEdit && !moving() ? near("[data-drn]") : null;
   if (dnEl && canEdit()) {
     const s = P.surfaces[+dnEl.dataset.drn];
     if (s && s.drain) {
-      drag = {
-        x,
-        y,
-        drn: { s, c: drainCenter(s) },
-        s: null,
-        op: null,
-        px: S.view.panX,
-        py: S.view.panY,
-        upp: S.upp,
-        moved: false,
-      };
+      drag = Object.assign(base, { drn: { s, c: drainCenter(s) } });
       S.vbLock = { vb: S.vb.slice(), upp: S.upp };
-      return true;
+      return;
     }
   }
-  const ci = S.pickConn ? null : connAt(x, y);
+  const ci = S.pickConn || moving() ? null : connAt(x, y);
   if (ci) {
-    drag = {
-      x,
-      y,
-      conn: ci,
-      s: null,
-      op: null,
-      px: S.view.panX,
-      py: S.view.panY,
-      upp: S.upp,
-      moved: false,
-    };
-    return true;
+    drag = Object.assign(base, { conn: ci });
+    return;
   }
-  const h = hitAt(x, y);
-  const dimEl = target && target.closest ? target.closest("[data-dim]") : null;
-  if (
-    pt === "touch" &&
-    !h &&
-    !dimEl &&
-    S.mode !== "view" &&
-    !S.pickConn &&
-    !S.glPick &&
-    !S.full
-  )
-    return false;
-  const s = h ? h.it.s : null;
-  const T = s ? effT(s) : null;
-  drag = {
-    x,
-    y,
-    s,
+  const h = hitAt(x, y),
+    dimEl = near("[data-dim]");
+  drag = Object.assign(base, {
+    s: h ? h.it.s : null,
     it: h ? h.it : null,
     op: h && h.op != null ? h.op : null,
     dim: dimEl ? dimEl.dataset.dim : null,
-    ox: T ? T.ox : 0,
-    oy: T ? T.oy : 0,
-    pox: s && s.prepO ? +s.prepO.x || 0 : 0,
-    poy: s && s.prepO ? +s.prepO.y || 0 : 0,
-    px: S.view.panX,
-    py: S.view.panY,
-    upp: S.upp,
-    moved: false,
-  };
-  if (drag.op != null) {
-    const o = s.openings[drag.op];
-    drag.opx = o.x;
-    drag.opy = o.y;
-  }
-  if (s && isMulti()) S.sel = s.id;
-  if (s && zoneMode() && drag.op == null) {
+  });
+  if (drag.s && isMulti()) S.sel = drag.s.id;
+  if (zoneMode() && drag.s) {
+    const s = drag.s;
     drag.zone = { px0: +(s.pos || {}).x || 0, py0: +(s.pos || {}).y || 0 };
     S.vbLock = { vb: S.vb.slice(), upp: S.upp };
+  } else if (moving()) {
+    // the tile follows from anywhere, not only from under the finger
+    const s = MV && MV.op ? MV.op.s : drag.s || padTarget();
+    if (s) {
+      const T = effT(s),
+        o = MV && MV.op ? s.openings[MV.op.j] : null;
+      drag.mv = {
+        s,
+        o,
+        ox: o ? o.x : S.layer === "prep" ? +(s.prepO || {}).x || 0 : +T.ox || 0,
+        oy: o ? o.y : S.layer === "prep" ? +(s.prepO || {}).y || 0 : +T.oy || 0,
+      };
+    }
   }
-  return true;
 }
-svg.addEventListener("pointerdown", (e) => {
-  if (S.tab === "tot") return;
-  if (ptrs.size === 0) {
-    if (!startDrag(e.clientX, e.clientY, e.target, e.pointerType)) return;
+/* a second finger landed: whatever the first one had started moving goes back */
+function dropDrag() {
+  const d = drag;
+  drag = null;
+  S.vbLock = null;
+  S.drnDrag = null;
+  S.opDrag = null;
+  if (d && d.moved && d.undo) d.undo();
+}
+/* what to put back if this turns into a pinch */
+function dragUndo(d) {
+  if (d.mv) {
+    const q = moveSnap();
+    return () => moveRestore(q);
   }
+  const s = d.zone ? d.s : (d.vx || d.drn || (d.conn && d.conn.it) || d.conn || {}).s;
+  if (!s) return null;
+  const txt = JSON.stringify(s),
+    pan = [S.view.panX, S.view.panY],
+    link = moveSnap();
+  return () => {
+    const q = JSON.parse(txt);
+    P.link.ox = link.link.ox;
+    P.link.oy = link.link.oy;
+    P.flink.ox = link.flink.ox;
+    P.flink.oy = link.flink.oy;
+    Object.keys(s).forEach((k) => delete s[k]);
+    Object.assign(s, q);
+    [S.view.panX, S.view.panY] = pan;
+  };
+}
+let gest = null, // the running zoom / pan of the drawing
+  multi = false; // two fingers were down in this touch: no taps, no tile until all are up
+svg.addEventListener("pointerdown", (e) => {
+  if (S.tab === "tot" || e.button > 0) return;
+  if (e.isPrimary && ptrs.size) {
+    // the end of an earlier touch never arrived (menu, call, notification):
+    // forget those fingers, or one finger would act as two
+    ptrs.clear();
+    dropDrag();
+    gest = null;
+  }
+  if (!ptrs.size) multi = false;
   try {
     svg.setPointerCapture(e.pointerId);
   } catch (_) {}
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 2) {
-    const [a1, b1] = [...ptrs.values()];
-    pinch = {
-      d: dist(),
-      z: S.view.zoom,
-      m: [(a1.x + b1.x) / 2, (a1.y + b1.y) / 2],
-      px: S.view.panX || 0,
-      py: S.view.panY || 0,
-      upp: S.upp || 1,
-    };
-    drag = null;
+  if (ptrs.size === 1) startDrag(e.clientX, e.clientY, e.target);
+  else if (ptrs.size === 2) {
+    const back = drag && drag.moved && drag.undo;
+    dropDrag();
+    if (back || gest) draw();
+    multi = true;
+    gest = gestStart([...ptrs.values()]);
   }
 });
 svg.addEventListener("pointermove", (e) => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pinch && ptrs.size >= 2) {
-    S.view.zoom = Math.min(14, Math.max(0.4, (pinch.z * dist()) / pinch.d));
-    // two fingers also move the whole drawing (the midpoint follows the fingers)
-    const [a1, b1] = [...ptrs.values()],
-      upp = (pinch.upp * pinch.z) / S.view.zoom;
-    S.view.panX = pinch.px - ((a1.x + b1.x) / 2 - pinch.m[0]) * upp;
-    S.view.panY = pinch.py + ((a1.y + b1.y) / 2 - pinch.m[1]) * upp;
-    drawSoon();
+  if (ptrs.size >= 2) {
+    if (!gest) return;
+    const [a, b] = [...ptrs.values()],
+      lo = Math.min(1, gest.z),
+      z = Math.min(
+        ZMAX,
+        Math.max(lo, (gest.z * Math.hypot(a.x - b.x, a.y - b.y)) / gest.d),
+      );
+    gestMove(gest, [(a.x + b.x) / 2, (a.y + b.y) / 2], z);
+    return;
+  }
+  if (gest) {
+    gestMove(gest, [e.clientX, e.clientY], gest.z);
     return;
   }
   if (!drag) return;
-  if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
-  if (!drag.moved) return;
+  if (!drag.moved) {
+    if (
+      Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <=
+      (e.pointerType === "touch" ? 8 : 4)
+    )
+      return;
+    drag.moved = true;
+    // start from here, so nothing jumps by the first few pixels
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    if (drag.vx || drag.drn || drag.conn || drag.zone || drag.mv)
+      drag.undo = dragUndo(drag);
+    else {
+      drag.view = true;
+      // the whole drawing is on the screen: nothing to move, a flick changes the surface
+      if (!atFit() || e.pointerType !== "touch")
+        gest = gestStart([{ x: e.clientX, y: e.clientY }]);
+    }
+    return;
+  }
   const dx = (e.clientX - drag.x) * drag.upp,
     dy = (e.clientY - drag.y) * drag.upp,
     sn = (v) => Math.round(v * 16) / 16;
+  if (drag.view) return;
   if (drag.conn) {
     const it = drag.conn,
       w = toWorld(e.clientX, e.clientY);
@@ -304,43 +462,37 @@ svg.addEventListener("pointermove", (e) => {
     drawSoon();
     return;
   }
-  if (
-    S.mode === "tiles" &&
-    canEdit() &&
-    drag.s &&
-    drag.op != null &&
-    drag.s.openings[drag.op].pi
-  ) {
-    // a pan / tub cut-out follows the pan itself: nothing to drag here
-    return;
-  } else if (S.mode === "tiles" && canEdit() && drag.s && drag.op != null) {
-    const o = drag.s.openings[drag.op];
-    o.x = Math.round((drag.opx + dx) * 8) / 8;
-    o.y = Math.round((drag.opy - dy) * 8) / 8;
-    S.opDrag = { id: drag.s.id, j: drag.op };
-  } else if (S.mode === "tiles" && S.layer === "tile" && canEdit() && drag.s) {
-    setO(drag.s, sn(drag.ox + dx), sn(drag.oy - dy));
-  } else if (S.mode === "tiles" && S.layer === "prep" && canEdit() && drag.s) {
-    drag.s.prepO = { x: sn(drag.pox + dx), y: sn(drag.poy - dy) };
-  } else if (
-    S.mode === "view" ||
-    e.pointerType !== "touch" ||
-    S.layer === "wire"
-  ) {
-    S.view.panX = drag.px - dx;
-    S.view.panY = drag.py + dy;
+  if (drag.mv) {
+    const m = drag.mv;
+    if (m.o) {
+      m.o.x = Math.round((m.ox + dx) * 8) / 8;
+      m.o.y = Math.round((m.oy - dy) * 8) / 8;
+      S.opDrag = { id: m.s.id, j: MV.op.j };
+    } else if (S.layer === "prep")
+      m.s.prepO = { x: sn(m.ox + dx), y: sn(m.oy - dy) };
+    else setO(m.s, sn(m.ox + dx), sn(m.oy - dy));
+    drawSoon();
   }
-  drawSoon();
 });
 function pEnd(e) {
   if (!ptrs.has(e.pointerId)) return;
   const cancel = e.type === "pointercancel";
   ptrs.delete(e.pointerId);
-  if (ptrs.size < 2) pinch = null;
-  if (ptrs.size === 1) {
-    const a = [...ptrs.values()][0];
-    startDrag(a.x, a.y, null, "mouse");
-    if (drag) drag.moved = true;
+  if (ptrs.size) {
+    // a finger is still down after a zoom: it only moves the drawing
+    drag = null;
+    gest = gestStart([...ptrs.values()].slice(0, 2));
+    return;
+  }
+  if (gest) {
+    gest = null;
+    drag = null;
+    S.lastTap = null;
+    gestEnd();
+    return;
+  }
+  if (multi) {
+    drag = null;
     return;
   }
   if (ptrs.size === 0 && drag) {
@@ -389,7 +541,9 @@ function pEnd(e) {
       ) {
         clearTimeout(S.tapTimer);
         S.lastTap = null;
-        if (S.full) act("full");
+        if (typeof lt.tab === "number" && S.tab === lt.tab && !atFit())
+          fitView();
+        else if (S.full) act("full");
         else openFull(d.it.s, lt.tab);
         return;
       }
@@ -417,7 +571,17 @@ function pEnd(e) {
         return;
       }
       if (!isMulti() && d.it && S.layer === "tile" && S.tab !== "tot") {
-        pieceInfo(d.it, d.x, d.y);
+        if (atFit()) {
+          pieceInfo(d.it, d.x, d.y);
+          return;
+        }
+        // zoomed in: a second tap means "show the whole drawing", so wait for it
+        const it = d.it,
+          tab = S.tab;
+        clearTimeout(S.tapTimer);
+        S.tapTimer = setTimeout(() => {
+          if (S.tab === tab && !drag && !ptrs.size) pieceInfo(it, d.x, d.y);
+        }, 390);
         return;
       }
       if (isMulti() && d.it && !S.client) {
@@ -432,16 +596,11 @@ function pEnd(e) {
       }
       return;
     }
-    if (
-      d.s &&
-      S.mode === "tiles" &&
-      canEdit() &&
-      (d.op != null || S.layer === "tile" || S.layer === "prep")
-    ) {
-      if (d.op == null && S.layer === "tile") normalizeS(d.s);
+    if (d.mv) {
+      S.opDrag = null;
+      if (!d.mv.o && S.layer === "tile") normalizeS(d.mv.s);
       changed();
-      if (S.layer === "prep" && !isMulti()) renderPanel();
-      if (d.op != null && !isMulti()) renderPanel();
+      if ((d.mv.o || S.layer === "prep") && !isMulti()) renderPanel();
     }
   }
 }
@@ -458,10 +617,13 @@ svg.addEventListener(
   "wheel",
   (e) => {
     e.preventDefault();
-    S.view.zoom = Math.min(
-      14,
-      Math.max(0.4, S.view.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)),
-    );
+    if (S.tab === "tot" || !S.vb) return;
+    const g = gestStart([{ x: e.clientX, y: e.clientY }]),
+      z = Math.min(
+        ZMAX,
+        Math.max(Math.min(1, g.z), g.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)),
+      );
+    gestMove(g, g.m, z);
     drawSoon();
   },
   { passive: false },

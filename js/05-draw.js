@@ -1128,6 +1128,11 @@ function overlayInsets(r) {
   return { t: t ? t + 22 : 0, b: b ? b + 24 : 0, l: 0, r: rr ? rr + 8 : 0 };
 }
 function draw() {
+  if (S.full)
+    document.body.style.setProperty(
+      "--sth",
+      ($("#stat").offsetHeight || 52) + "px",
+    );
   const r = svg.getBoundingClientRect();
   if (r.width < 10) return;
   if (S.tab === "tot") {

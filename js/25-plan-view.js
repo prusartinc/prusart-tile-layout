@@ -1338,6 +1338,20 @@ function plPoint(svg, e) {
   return [p.x, p.y];
 }
 const PLP = new Map();
+/* a second finger landed: the item or corner the first one had started moving goes back */
+function plDragBack() {
+  const d = plDrag;
+  if (!d || !d.moved || !d.txt) return;
+  const q = JSON.parse(d.txt),
+    pl = P.plan;
+  pl.room = q.room;
+  pl.items.forEach((it) => {
+    const o = q.items.find((x) => x.id === it.id);
+    if (!o) return;
+    Object.keys(it).forEach((k) => delete it[k]);
+    Object.assign(it, o);
+  });
+}
 function plPinchStart() {
   const V = S.plan,
     svg = $("#plsvg svg");
@@ -1393,7 +1407,8 @@ function planDown(e) {
   window.addEventListener("pointercancel", clr);
   if (PLP.size === 2) {
     e.preventDefault();
-    if (plDrag && plDrag.kind === "item" && plDrag.moved) saveSoon();
+    plDragBack();
+    planDraw(); // a drawing left by an item drag has no zoom frame of its own
     plPinchStart();
     const mv = (ev) => {
         if (!PLP.has(ev.pointerId)) return;
@@ -1415,15 +1430,20 @@ function planDown(e) {
     return;
   }
   if (PLP.size > 2) return;
-  const V = S.plan,
-    pl = P.plan,
+  const V = S.plan;
+  V.z = V.z || 1; // not set until the first zoom
+  const pl = P.plan,
     pi = e.target.closest("[data-pi]"),
     pc = e.target.closest("[data-pc]"),
     pw = e.target.closest("[data-pw]");
   const p0 = plPoint(svg, e);
+  const txt = JSON.stringify({ room: pl.room, items: pl.items });
+  // a finger moves an item only once it is selected (tap it first); a mouse can grab it at once
+  const grab = pi && (e.pointerType !== "touch" || V.sel === pi.dataset.pi);
   if (pc && V.v === "top") {
     plDrag = {
       kind: "corner",
+      txt,
       i: +pc.dataset.pc,
       p0,
       pts: planPts().map((q) => q.slice()),
@@ -1431,13 +1451,14 @@ function planDown(e) {
       vb: svg.getAttribute("viewBox"),
       moved: false,
     };
-  } else if (pi) {
+  } else if (grab) {
     const it = pl.items.find((x) => x.id === pi.dataset.pi);
     if (!it) return;
     V.sel = it.id;
     V.wsel = null;
     plDrag = {
       kind: "item",
+      txt,
       it,
       p0,
       c0: +it.c,
@@ -1448,14 +1469,19 @@ function planDown(e) {
       vb: svg.getAttribute("viewBox"),
       moved: false,
     };
-  } else if (pw && V.v === "top") {
+  } else if (pw && V.v === "top" && e.pointerType !== "touch") {
     V.sel = null;
     V.wsel = +pw.dataset.pw;
     $("#plsheet").innerHTML = planSheet();
     planDraw();
     return;
   } else {
-    const now = Date.now();
+    const now = Date.now(),
+      tap = pi
+        ? { sel: pi.dataset.pi }
+        : pw && V.v === "top"
+          ? { wsel: +pw.dataset.pw }
+          : null;
     if (V.lastTap && now - V.lastTap < 350 && V.z > 1.01) {
       V.z = 1;
       V.zx = V.zy = 0;
@@ -1464,7 +1490,7 @@ function planDown(e) {
       return;
     }
     V.lastTap = now;
-    if (V.sel || V.wsel != null) {
+    if (!tap && (V.sel || V.wsel != null)) {
       V.sel = null;
       V.wsel = null;
       $("#plsheet").innerHTML = planSheet();
@@ -1484,20 +1510,32 @@ function planDown(e) {
       moved: false,
     };
     e.preventDefault();
+    const mine = plDrag;
     const mv = (ev) => {
-        if (!plDrag || plDrag.kind !== "pan") return;
+        if (!plDrag || plDrag !== mine) return;
         ev.preventDefault();
         const d = plDrag;
-        d.moved = true;
+        if (!d.moved) {
+          if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) <= 8) return;
+          d.moved = true;
+          d.x = ev.clientX;
+          d.y = ev.clientY;
+        }
         V.zx = d.zx0 - ((ev.clientX - d.x) / d.r.width) * (d.vb0[2] / V.z);
         V.zy = d.zy0 - ((ev.clientY - d.y) / d.r.height) * (d.vb0[3] / V.z);
         plZoomApplyOnly();
       },
-      up = () => {
+      up = (ev) => {
         window.removeEventListener("pointermove", mv);
         window.removeEventListener("pointerup", up);
         window.removeEventListener("pointercancel", up);
+        if (plDrag !== mine) return;
         plDrag = null;
+        // a tap (not a drag) selects what is under the finger
+        if (mine.moved || !tap || ev.type === "pointercancel" || !S.plan) return;
+        V.sel = tap.sel || null;
+        V.wsel = tap.wsel != null ? tap.wsel : null;
+        renderPlan();
       };
     window.addEventListener("pointermove", mv, { passive: false });
     window.addEventListener("pointerup", up);

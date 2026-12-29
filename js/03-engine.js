@@ -390,7 +390,8 @@ function pieces(region, holes, T, niche, bot) {
     let hit = false,
       hl = null,
       hin = null,
-      gone = false;
+      gone = false,
+      trimmed = false;
     for (const h of holes) {
       const hb = h.bb;
       if (
@@ -417,6 +418,7 @@ function pieces(region, holes, T, niche, bot) {
           if (outer.length === 1 && L.length === 1) {
             C = outer[0];
             a = polyArea(C);
+            trimmed = true;
             continue;
           }
         }
@@ -437,12 +439,22 @@ function pieces(region, holes, T, niche, bot) {
       cB = b.y0 > t.y0 + EPS,
       cT = b.y1 < y1 - EPS,
       notch,
+      inner = false,
       full;
     if (isR) {
-      notch = a < bw * bh * 0.985;
+      // a cut-out counts however small it is next to a big tile; walls a hair out of
+      // square only take a sliver off the edge and are not a notch
+      const miss = bw * bh - a;
+      inner = C.some(
+        (q) =>
+          Math.min(q[0] - b.x0, b.x1 - q[0]) > 0.2 &&
+          Math.min(q[1] - b.y0, b.y1 - q[1]) > 0.2,
+      );
+      notch =
+        a < bw * bh * 0.985 || (miss > 0.05 && (hit || trimmed || inner));
       full = !cL && !cR && !cB && !cT && !notch;
     } else {
-      full = a >= ta * 0.995;
+      full = a >= ta * 0.995 && !(ta - a > 0.05 && (hit || trimmed));
       if (full) cL = cR = cB = cT = false;
       notch = !full;
     }
@@ -452,7 +464,13 @@ function pieces(region, holes, T, niche, bot) {
       taperW = null,
       chv = ch,
       cwv = cw;
-    if (isR && !hit && (cL || cR || cB || cT) && a < bw * bh - 0.01) {
+    if (
+      isR &&
+      !hit &&
+      !(inner && notch) &&
+      (cL || cR || cB || cT) &&
+      a < bw * bh - 0.01
+    ) {
       const A0 = polyArea(C);
       let tv = cB || cT ? taperAxis(C, b, 0, A0) : null,
         tw2 = cL || cR ? taperAxis(C, b, 1, A0) : null;
@@ -849,10 +867,48 @@ function prep(s) {
   return { T, a, O, G, toL, toW, regionL, holes, bot };
 }
 
+/* A strip narrower than 1/4" can't be cut or set: it is the open joint at the edge,
+   not a piece of tile. It must not reach the cut list or the tile count. */
+const MIN_STRIP = 0.25;
+const isSlot = (p) =>
+  !p.full &&
+  p.k === "r" &&
+  ((p.cutX && p.b.x1 - p.b.x0 < p.lw / 2 && stripOf(p, "x") < MIN_STRIP) ||
+    (p.cutY && p.b.y1 - p.b.y0 < p.lh / 2 && stripOf(p, "y") < MIN_STRIP));
+function stripOf(p, ax) {
+  const gap = +P.edgeGap || 0,
+    lo = ax === "x" ? p.b.x0 > p.x0 + EPS : p.b.y0 > p.y0 + EPS,
+    hi =
+      ax === "x" ? p.b.x1 < p.x0 + p.lw - EPS : p.b.y1 < p.y0 + p.lh - EPS,
+    w = ax === "x" ? p.b.x1 - p.b.x0 : p.b.y1 - p.b.y0;
+  return w - gap * ((lo ? 1 : 0) + (hi ? 1 : 0));
+}
+/* takes the open joints out of a list of pieces; returns the widest one on each side */
+function dropSlots(list, T) {
+  const slots = {},
+    g = +T.g || 0;
+  const keep = list.filter((p) => {
+    if (!isSlot(p)) return true;
+    const thinX = p.cutX && stripOf(p, "x") < MIN_STRIP,
+      w = (thinX ? p.b.x1 - p.b.x0 : p.b.y1 - p.b.y0) + g,
+      k = thinX
+        ? p.b.x0 > p.x0 + EPS
+          ? "l"
+          : "r"
+        : p.b.y0 > p.y0 + EPS
+          ? "b"
+          : "t";
+    slots[k] = Math.max(slots[k] || 0, w);
+    return false;
+  });
+  return { keep, slots };
+}
 function compute(s) {
   const X = prep(s),
     { T, G } = X;
-  const main = pieces(X.regionL, X.holes, T, false, X.bot);
+  const main0 = pieces(X.regionL, X.holes, T, false, X.bot),
+    cutOff = main0 && dropSlots(main0, T),
+    main = cutOff && cutOff.keep;
   const empty = {
     ...X,
     err: true,
@@ -1031,6 +1087,7 @@ function compute(s) {
     err: false,
     edgeLF,
     main,
+    slots: cutOff.slots,
     nich,
     nichOwn,
     nicheCalc: nicheCalcs,

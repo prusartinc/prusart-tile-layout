@@ -78,14 +78,12 @@ function act(a, arg, b) {
       break;
     case "ptEdit":
       S.ptEdit = !S.ptEdit;
-      if (S.ptEdit) S.mode = "tiles";
       renderTools();
       draw();
       if (S.ptEdit) toast(t("ptOn"), false);
       break;
     case "zoneMove":
       S.zoneMove = !S.zoneMove;
-      if (S.zoneMove) S.mode = "tiles";
       renderTools();
       toast(S.zoneMove ? t("zonesOn") : t("zonesOff"), false);
       break;
@@ -733,9 +731,14 @@ function act(a, arg, b) {
       renderPanel();
       break;
     case "mode":
-      S.mode =
-        S.mode === "tiles" ? "view" : S.mode === "view" ? "lock" : "tiles";
-      renderTools();
+      if (moving()) moveEnd(true);
+      else moveStart();
+      break;
+    case "mvDone":
+      moveEnd(true);
+      break;
+    case "mvCancel":
+      moveEnd(false);
       break;
     case "client":
       S.client = !S.client;

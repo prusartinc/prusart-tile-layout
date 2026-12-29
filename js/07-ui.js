@@ -50,15 +50,19 @@ function ptEditable() {
   return !!(s && s.type !== "wall" && !isShaped(s) && !(s.bs && s.bs.on));
 }
 function renderTools() {
-  const ml = {
-    tiles: t("moveTiles"),
-    view: t("moveView"),
-    lock: t("moveLock"),
-  }[S.mode];
+  document.body.classList.toggle("mvon", moving());
+  renderMoveBar();
+  if (moving()) {
+    // while the tile is being moved the row only says so; Cancel / Done are below
+    $("#tools").innerHTML = `<span class="mvt" role="status">${moveLabel()}</span>`;
+    renderLayers();
+    renderPad();
+    return;
+  }
   $("#tools").innerHTML =
     (S.client
       ? ""
-      : `<button data-act="mode" class="${S.mode === "tiles" ? "on" : ""}">${ml}</button><button data-act="${S.tab === "all" ? "autoAll" : S.tab === "floor" ? "autoFloor" : "auto"}">${t("auto")}</button>${S.tab === "floor" ? `<button data-act="zoneMove" class="${S.zoneMove ? "on" : ""}" title="${t("zonesB")}">⤧<span class="wl"> ${t("zonesB")}</span></button>` : ""}${!isMulti() && typeof glAct === "function" ? `<button data-act="glToggle" class="${DB.glOff ? "" : "on"}" title="${glt("title")}">⊹<span class="wl"> ${glt("btn")}</span></button>` : ""}${ptEditable() ? `<button data-act="ptEdit" class="${S.ptEdit ? "on" : ""}" title="${t("ptB")}">◇<span class="wl"> ${t("ptB")}</span></button>` : ""}${S.site ? `<button data-act="site" class="on">👷 ${t("siteOff")}</button>` : `<button data-act="more">⋯ ${t("moreB")}</button>`}`) +
+      : `<button data-act="mode">${t(S.layer === "prep" ? "mvBtnPrep" : "mvBtn")}</button><button data-act="${S.tab === "all" ? "autoAll" : S.tab === "floor" ? "autoFloor" : "auto"}">${t("auto")}</button>${S.tab === "floor" ? `<button data-act="zoneMove" class="${S.zoneMove ? "on" : ""}" title="${t("zonesB")}">⤧<span class="wl"> ${t("zonesB")}</span></button>` : ""}${!isMulti() && typeof glAct === "function" ? `<button data-act="glToggle" class="${DB.glOff ? "" : "on"}" title="${glt("title")}">⊹<span class="wl"> ${glt("btn")}</span></button>` : ""}${ptEditable() ? `<button data-act="ptEdit" class="${S.ptEdit ? "on" : ""}" title="${t("ptB")}">◇<span class="wl"> ${t("ptB")}</span></button>` : ""}${S.site ? `<button data-act="site" class="on">👷 ${t("siteOff")}</button>` : `<button data-act="more">⋯ ${t("moreB")}</button>`}`) +
     `<span class="sp"></span>${S.client ? "" : `<button data-act="undo" title="${t("undoW")}">↶</button><button data-act="redo">↷</button>`}<button data-act="fit" title="${t("mFit")}">⤢</button><button data-act="full" class="${S.full ? "on xbig" : ""}" title="${S.full ? t("close") : t("mFull")}">${S.full ? "✕" : "⛶"}</button>`;
   renderLayers();
   renderPad();
@@ -107,6 +111,7 @@ function renderPad() {
   const show =
     canEdit() &&
     S.mode === "tiles" &&
+    !(MV && MV.op) &&
     ((S.layer === "tile" && (cur() || isMulti())) ||
       (S.layer === "prep" && !!cur()));
   el.style.display = show ? "grid" : "none";
@@ -940,6 +945,9 @@ function renderRes() {
   }
   if (R.list.length)
     h += `<table><tr><th>${t("size")}</th><th class="n">${t("qty")}</th></tr>${R.list.map((r) => `<tr><td><span class="sw" style="background:${COL[r.c]}"></span>${esc(r.k)}</td><td class="n">${r.n}</td></tr>`).join("")}</table>`;
+  const slot = Math.max(0, ...Object.values(R.slots || {}));
+  if (slot > 0)
+    h += `<p class="hint">${t("slotNote").replace("%s", fmtIn(slot) + "″")}</p>`;
   if (R.drill.length)
     h +=
       `<p style="margin:12px 0 4px"><b>${t("drill")}</b></p>` +
@@ -1030,6 +1038,7 @@ function syncNames() {
   });
 }
 function renderAll() {
+  moveLeave();
   syncNames();
   if (S.tab === "all" && P.surfaces.filter((s) => s.type === "wall").length < 2)
     S.tab = 0;

@@ -206,7 +206,7 @@ header button.acc {
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: pan-y;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
@@ -4905,4 +4905,62 @@ html[data-theme="dark"] .plk.on {
 }
 .meptab tr[data-act] {
   cursor: pointer;
+}
+
+/* move mode: a clear "you are moving the tile" row, Cancel / Done within thumb reach */
+#mvbar {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+}
+#mvbar[hidden] {
+  display: none;
+}
+#mvbar button {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+#mvbar button.on {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+#tools .mvt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: #a33a00;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+body.mvon #layers {
+  display: none;
+}
+body.mvon #svg {
+  cursor: move;
+  outline: 3px solid #a33a00;
+  outline-offset: -3px;
+}
+/* full screen: the buttons sit above the number cards, whatever their height */
+body.full #stage {
+  padding-bottom: var(--sth, 52px);
+}
+body.full #mvbar,
+body.full #layers,
+body.full #pad {
+  bottom: calc(var(--sth, 52px) + 10px);
 }

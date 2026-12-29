@@ -63,9 +63,10 @@ function lpLay(cx, cy) {
     if (si < 0 || !o) return false;
     LP = { kind: "op", si, j: h.op };
     const rows = [["lpGo:edit", lpt("edit"), "p"]];
-    // a cut-out tied to a plan item (pan, tub…) follows that item: no copy / delete here
+    // a cut-out tied to a plan item (pan, tub…) follows that item: no move / copy / delete here
     if (!o.pi)
       rows.push(
+        ["lpGo:opmove", "✥ " + (lang === "ru" ? "Двигать" : "Move")],
         ["lpGo:opcopy", "⧉ " + lpt("copy")],
         [`delOpenP:${si}:${h.op}`, lpt("del"), "d"],
       );
@@ -109,6 +110,7 @@ function lpGo(k) {
     closeModal();
     if (!o) return;
     if (k === "edit") return editOpening(L.si, L.j);
+    if (k === "opmove") return moveStart({ s, j: L.j });
     if (k === "opcopy") {
       const c = JSON.parse(JSON.stringify(o));
       delete c.pi;
@@ -156,7 +158,8 @@ function lpGo(k) {
     "pointerdown",
     (e) => {
       cancel();
-      if (e.button > 0 || S.client) return;
+      // a second finger is a zoom, never a hold
+      if (e.button > 0 || S.client || !e.isPrimary) return;
       const inPlan = e.target.closest && e.target.closest("#plsvg"),
         inLay =
           !inPlan && e.target.closest && e.target.closest("#stage svg#svg");
@@ -310,8 +313,10 @@ function swDots() {
       if (!(e.target.closest && e.target.closest("#stage svg#svg"))) return;
       if (S.tab === "tot" || isMulti() || (S.view && S.view.zoom > 1.05))
         return;
-      if (S.mode === "tiles" && canEdit() && hitAt(e.clientX, e.clientY))
+      if (S.mode === "tiles" || S.ptEdit || S.zoneMove || S.pickConn || S.glPick)
         return;
+      if (S.view && (S.view.panX || S.view.panY)) return;
+      if (e.target.closest("[data-drn],[data-vx]")) return;
       SW = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
     },
     true,
