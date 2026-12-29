@@ -68,10 +68,10 @@ function connAt(cx, cy) {
   return null;
 }
 /* ----- touch control -----
-   Two fingers always zoom and move the drawing, wherever they land.
-   One finger moves the drawing; it moves the tile only in move mode ("Move tile"),
-   and then from anywhere on the drawing. Handles that are visibly draggable (corner
-   points, drain, thermostat wire, floor zones) work directly. */
+   One finger on the tile moves the tile (or the sheets, in Prep). One finger beside it
+   moves a zoomed drawing, or flicks to the next surface. Two fingers always zoom and move
+   the drawing, wherever they land, and never shift the tile. A niche or cut-out is dragged
+   after "Move" in its hold menu (MV), with Cancel / Done. On-site mode moves nothing. */
 svg.addEventListener(
   "touchstart",
   (e) => {
@@ -81,11 +81,10 @@ svg.addEventListener(
   },
   { passive: false },
 );
-/* ---------- move mode ---------- */
-let MV = null; // {snap, tab, op:{s,j}|null}
-const moving = () => S.mode === "tiles" && canEdit();
-const moveLabel = () =>
-  t(MV && MV.op ? "mvOnOp" : S.layer === "prep" ? "mvOnPrep" : "mvOn");
+/* ---------- moving the tile / a cut-out ---------- */
+let MV = null; // a cut-out is being placed: {snap, tab, p, op:{s,j}}
+const moving = () => !!MV && canEdit();
+const canMove = () => canEdit() && !S.site && S.layer !== "wire";
 const moveSnap = () => ({
   link: Object.assign({}, P.link),
   flink: Object.assign({}, P.flink),
@@ -114,19 +113,17 @@ function moveRestore(q) {
   });
 }
 function moveStart(op) {
-  if (!canEdit()) return;
-  if (S.layer === "wire") S.layer = "tile";
+  if (!canEdit() || !op) return;
+  if (S.layer !== "tile") S.layer = "tile";
   S.ptEdit = false;
   S.zoneMove = false;
-  S.mode = "tiles";
-  MV = { snap: moveSnap(), tab: S.tab, p: P, op: op || null };
+  MV = { snap: moveSnap(), tab: S.tab, p: P, op };
   renderTools();
   draw();
 }
 function moveEnd(keep) {
   const m = MV;
   MV = null;
-  S.mode = "view";
   S.opDrag = null;
   if (m && !keep && m.p === P) {
     moveRestore(m.snap);
@@ -155,7 +152,6 @@ function moveLeave() {
     (MV.tab !== S.tab || MV.p !== P || S.client || S.plan || S.home)
   ) {
     MV = null;
-    S.mode = "view";
   }
 }
 /* ---------- view: zoom and pan without redrawing on every frame ---------- */
@@ -289,12 +285,12 @@ function startDrag(x, y, target) {
     const s = drag.s;
     drag.zone = { px0: +(s.pos || {}).x || 0, py0: +(s.pos || {}).y || 0 };
     S.vbLock = { vb: S.vb.slice(), upp: S.upp };
-  } else if (moving()) {
-    // the tile follows from anywhere, not only from under the finger
-    const s = MV && MV.op ? MV.op.s : drag.s || padTarget();
+  } else if (canMove() && !S.pickConn && !S.glPick && !S.ptEdit) {
+    // on a cut-out or the shower zone it is still the tile that moves
+    const s = MV ? MV.op.s : drag.s;
     if (s) {
       const T = effT(s),
-        o = MV && MV.op ? s.openings[MV.op.j] : null;
+        o = MV ? s.openings[MV.op.j] : null;
       drag.mv = {
         s,
         o,

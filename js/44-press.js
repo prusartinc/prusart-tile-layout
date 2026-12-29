@@ -313,8 +313,8 @@ function swDots() {
       if (!(e.target.closest && e.target.closest("#stage svg#svg"))) return;
       if (S.tab === "tot" || isMulti() || (S.view && S.view.zoom > 1.05))
         return;
-      if (S.mode === "tiles" || S.ptEdit || S.zoneMove || S.pickConn || S.glPick)
-        return;
+      if (MV || S.ptEdit || S.zoneMove || S.pickConn || S.glPick) return;
+      if (canMove() && hitAt(e.clientX, e.clientY)) return;
       if (S.view && (S.view.panX || S.view.panY)) return;
       if (e.target.closest("[data-drn],[data-vx]")) return;
       SW = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };

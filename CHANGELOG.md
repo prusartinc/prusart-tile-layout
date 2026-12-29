@@ -8,6 +8,12 @@ Release numbers follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PA
 
 Releases before 1.99.0 were numbered v1 to v98; they are described in the commit history.
 
+## [1.99.1] - 2026-12-28
+
+### Fixed
+- One finger on the tile moves the tile again, at once and at any zoom; the arrows are always on the screen.
+  The separate "Move tile" mode from 1.99.0 is gone. Two fingers still never shift the tile.
+
 ## [1.99.0] - 2026-12-28
 
 ### Changed

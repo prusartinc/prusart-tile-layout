@@ -730,10 +730,6 @@ function act(a, arg, b) {
       renderStat();
       renderPanel();
       break;
-    case "mode":
-      if (moving()) moveEnd(true);
-      else moveStart();
-      break;
     case "mvDone":
       moveEnd(true);
       break;
