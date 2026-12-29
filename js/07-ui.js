@@ -64,6 +64,7 @@ function renderTools() {
       ? ""
       : `<button data-act="${S.tab === "all" ? "autoAll" : S.tab === "floor" ? "autoFloor" : "auto"}">${t("auto")}</button>${S.tab === "floor" ? `<button data-act="zoneMove" class="${S.zoneMove ? "on" : ""}" title="${t("zonesB")}">⤧<span class="wl"> ${t("zonesB")}</span></button>` : ""}${!isMulti() && typeof glAct === "function" ? `<button data-act="glToggle" class="${DB.glOff ? "" : "on"}" title="${glt("title")}">⊹<span class="wl"> ${glt("btn")}</span></button>` : ""}${ptEditable() ? `<button data-act="ptEdit" class="${S.ptEdit ? "on" : ""}" title="${t("ptB")}">◇<span class="wl"> ${t("ptB")}</span></button>` : ""}${S.site ? `<button data-act="site" class="on">👷 ${t("siteOff")}</button>` : `<button data-act="more">⋯ ${t("moreB")}</button>`}`) +
     `<span class="sp"></span>${S.client ? "" : `<button data-act="undo" title="${t("undoW")}">↶</button><button data-act="redo">↷</button>`}<button data-act="fit" title="${t("mFit")}">⤢</button><button data-act="full" class="${S.full ? "on xbig" : ""}" title="${S.full ? t("close") : t("mFull")}">${S.full ? "✕" : "⛶"}</button>`;
+  autoAttn();
   renderLayers();
   renderPad();
 }
@@ -156,7 +157,28 @@ function aggItems() {
   }
   return a;
 }
+/* narrow pieces: the red card says how many, the Auto button that fixes them lights up.
+   Nothing may appear or disappear here while the tile moves, or the drawing would jump. */
+function autoAttn() {
+  const b = $('#tools [data-act="auto"]');
+  if (!b) return;
+  const on =
+    !!R &&
+    !isMulti() &&
+    S.layer === "tile" &&
+    canEdit() &&
+    R.bad > 0 &&
+    !R.sheetLevel &&
+    !(R.T && R.T.sheet && R.T.sheet.on);
+  b.classList.toggle("attn", on);
+  b.title = on
+    ? lang === "ru"
+      ? "Есть узкие куски — подобрать раскладку"
+      : "There are narrow pieces — fix the layout"
+    : "";
+}
 function renderStat() {
+  autoAttn();
   const el = $("#stat");
   if (isMulti()) {
     if (!S.items.length) {
@@ -187,9 +209,6 @@ function renderStat() {
     : statCompact()
       ? statCards(R.full, R.cuts, R.minc, R.bad, R.need, R.order)
       : `<span>${t("full")} <b>${R.full}</b></span><span>${t("cuts")} <b>${R.cuts}</b></span><span class="${R.bad ? "bad" : ""}">${t("minCut")} <b>${R.minc < 1e8 ? fmt(R.minc) : "—"}</b></span><span>${t("need")} <b>${R.need}</b></span><span>${t("order")} <b>${R.order}</b></span>`;
-  // narrow pieces: say so and offer the one-tap fix
-  if (!sheet && R.bad && canEdit() && !S.client)
-    el.innerHTML += `<button class="btn sm warnfix" data-act="auto">⚠ ${lang === "ru" ? "Узких кусков: " + R.bad + " — подобрать раскладку" : "Narrow pieces: " + R.bad + " — fix the layout"}</button>`;
   el.innerHTML +=
     `<span class="more">${S.statX ? "▴" : "▾"}</span>` +
     (S.statX ? statDetails(R, cur()) : "");

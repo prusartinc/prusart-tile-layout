@@ -8,6 +8,13 @@ Release numbers follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PA
 
 Releases before 1.99.0 were numbered v1 to v98; they are described in the commit history.
 
+## [1.99.2] - 2026-12-28
+
+### Fixed
+- The drawing no longer jumps or changes size when narrow pieces appear or disappear while the tile moves.
+  The extra warning row is gone: the red card shows the count, and the Auto button lights up.
+- The first redraw after opening a surface no longer shifts the drawing.
+
 ## [1.99.1] - 2026-12-28
 
 ### Fixed

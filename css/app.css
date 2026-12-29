@@ -1977,13 +1977,6 @@ textarea {
     background: transparent;
   }
 }
-#stat .warnfix {
-  margin: 4px 0 0;
-  flex-basis: 100%;
-  border-color: #d0342c;
-  color: #d0342c;
-  font-weight: 700;
-}
 .cutprog {
   position: relative;
   background: var(--line);
@@ -3047,13 +3040,8 @@ body.full #stage {
   font-size: 12px;
   margin: -2px 0 0;
 }
-#stat .statx,
-#stat .warnfix {
+#stat .statx {
   grid-column: 1 / -1;
-}
-#stat .warnfix {
-  border-radius: 14px;
-  min-height: 44px;
 }
 body.site #stat > span:not(.more) b {
   font-size: 21px;
@@ -4963,4 +4951,11 @@ body.full #mvbar,
 body.full #layers,
 body.full #pad {
   bottom: calc(var(--sth, 52px) + 10px);
+}
+
+/* narrow pieces on this surface: the button that fixes them */
+#tools button.attn {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
 }

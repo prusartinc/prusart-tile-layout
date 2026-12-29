@@ -1127,13 +1127,28 @@ function overlayInsets(r) {
   }
   return { t: t ? t + 22 : 0, b: b ? b + 24 : 0, l: 0, r: rr ? rr + 8 : 0 };
 }
+/* where the drawing lies on the screen, from the frame around it: the drawing itself may be
+   in the middle of its entry animation, and measuring it then shifts the next redraw */
+function drawBox() {
+  const q = svg.getBoundingClientRect(),
+    st = $("#stage");
+  if (!st) return q;
+  const s = st.getBoundingClientRect(),
+    c = getComputedStyle(st),
+    px = (k) => parseFloat(c[k]) || 0,
+    left = s.left + px("borderLeftWidth") + px("paddingLeft"),
+    top = s.top + px("borderTopWidth") + px("paddingTop"),
+    width = s.right - px("borderRightWidth") - px("paddingRight") - left,
+    height = s.bottom - px("borderBottomWidth") - px("paddingBottom") - top;
+  return { left, top, width, height, right: left + width, bottom: top + height };
+}
 function draw() {
-  if (S.full)
+  if (S.full && !(drag && drag.moved))
     document.body.style.setProperty(
       "--sth",
       ($("#stat").offsetHeight || 52) + "px",
     );
-  const r = svg.getBoundingClientRect();
+  const r = drawBox();
   if (r.width < 10) return;
   if (S.tab === "tot") {
     svg.innerHTML = "";

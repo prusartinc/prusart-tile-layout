@@ -214,6 +214,9 @@ function lpGo(k) {
           } else ok = lpLay(x, y);
           if (ok) {
             fired = Date.now();
+            // the finger lifting after a hold is swallowed below: let go of it here
+            ptrs.clear();
+            dropDrag();
             try {
               navigator.vibrate && navigator.vibrate(12);
             } catch (e2) {}

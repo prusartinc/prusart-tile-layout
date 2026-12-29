@@ -147,6 +147,7 @@ function renderMoveBar() {
 }
 /* leaving the surface, the project or the screen ends the mode and keeps the result */
 function moveLeave() {
+  if (!ptrs.size) S.vbLock = null;
   if (
     MV &&
     (MV.tab !== S.tab || MV.p !== P || S.client || S.plan || S.home)
@@ -297,6 +298,8 @@ function startDrag(x, y, target) {
         ox: o ? o.x : S.layer === "prep" ? +(s.prepO || {}).x || 0 : +T.ox || 0,
         oy: o ? o.y : S.layer === "prep" ? +(s.prepO || {}).y || 0 : +T.oy || 0,
       };
+      // the drawing stays exactly where it is while something on it moves
+      S.vbLock = { vb: S.vb.slice(), upp: S.upp };
     }
   }
 }
@@ -480,6 +483,7 @@ function pEnd(e) {
     gest = gestStart([...ptrs.values()].slice(0, 2));
     return;
   }
+  S.vbLock = null;
   if (gest) {
     gest = null;
     drag = null;
